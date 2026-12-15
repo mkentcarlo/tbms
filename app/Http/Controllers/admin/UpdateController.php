@@ -68,6 +68,30 @@ class UpdateController extends Controller
     }
 
     /**
+     * Clear cached config, routes, views and application cache
+     */
+    public function clearCache()
+    {
+        // Clearing the cache would wipe the progress of a running update
+        if (Cache::get('update_in_progress', false)) {
+            return redirect()->route('dashboard.index')->with('error', 'An update is in progress. Try again when it finishes.');
+        }
+
+        try {
+            $failed = Artisan::call('optimize:clear') !== 0;
+        } catch (\Throwable $e) {
+            Log::error('Clear cache failed: ' . $e->getMessage());
+            $failed = true;
+        }
+
+        if ($failed) {
+            return redirect()->route('dashboard.index')->with('error', 'Could not clear the cache. Check the log for details.');
+        }
+
+        return redirect()->route('dashboard.index')->with('message', 'Cache cleared successfully.');
+    }
+
+    /**
      * Get update status (AJAX endpoint)
      */
     public function status()

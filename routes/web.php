@@ -216,6 +216,11 @@ Route::group(['middleware' => ['get.menu']], function () {
         });
     });
 
+    // Clear all cached files (same as: php artisan optimize:clear)
+    Route::get('clear-cache', 'admin\UpdateController@clearCache')
+        ->middleware('role:admin|super_admin')
+        ->name('cache.clear');
+
     // Routes accessible by super_admin only
     Route::group(['middleware' => ['role:super_admin']], function () {
         // Settings
