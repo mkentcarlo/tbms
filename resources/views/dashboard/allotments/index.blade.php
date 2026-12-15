@@ -32,7 +32,7 @@
                         <!-- Office Group -->
                         <div>
                             <label for="office_group" class="form-label">Office Group</label>
-                            <select name="office_group" id="office_group" class="form-input">
+                            <select name="office_group" id="office_group" class="form-input js-searchable">
                                 <option value="">All Office Groups</option>
                                 @foreach($categories as $category)
                                     <option value="{{ $category->id }}" {{ request('office_group') == $category->id ? 'selected' : '' }}>
@@ -45,7 +45,7 @@
                         <!-- Office (OOE) -->
                         <div>
                             <label for="ooe" class="form-label">Office</label>
-                            <select name="ooe" id="ooe" class="form-input">
+                            <select name="ooe" id="ooe" class="form-input js-searchable">
                                 <option value="">All Offices</option>
                                 @foreach($ooes as $ooe)
                                     <option value="{{ $ooe->id }}" {{ request('ooe') == $ooe->id ? 'selected' : '' }}>
@@ -58,7 +58,7 @@
                         <!-- Expense Class -->
                         <div>
                             <label for="office_id" class="form-label">Expense Class</label>
-                            <select name="office_id" id="office_id" class="form-input">
+                            <select name="office_id" id="office_id" class="form-input js-searchable">
                                 <option value="">All Expense Classes</option>
                                 @foreach($expense_classes as $office)
                                     <option value="{{ $office->id }}" {{ request('office_id') == $office->id ? 'selected' : '' }}>

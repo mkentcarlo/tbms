@@ -165,7 +165,7 @@
             @csrf
             <div>
                 <label for="category" class="form-label">Category</label>
-                <select id="category" class="form-input" required>
+                <select id="category" class="form-input js-searchable" required>
                     <option value="">Select Office</option>
                     @foreach($categories as $category)
                         <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -174,12 +174,12 @@
             </div>
             <div>
                 <label for="object_of_expenditures" class="form-label">Object of Expenditures</label>
-                <select id="object_of_expenditures" name="object_of_expenditures" class="form-input" required>
+                <select id="object_of_expenditures" name="object_of_expenditures" class="form-input js-searchable" required>
                 </select>
             </div>
             <div>
                 <label for="office_id" class="form-label">Office</label>
-                <select name="office_id" id="office_id" class="form-input" required>
+                <select name="office_id" id="office_id" class="form-input js-searchable" required>
                 </select>
             </div>
         </form>
@@ -341,11 +341,13 @@
 
             $('#category').change(function(){
                 var id = $(this).val();
+                // The old choice belongs to the previous category
+                $("#office_id").html('<option value="">Select Office</option>');
                 $.ajax({
                     url: url + id,
                     method: "GET",
                     success: function(data){
-                        $("select[name=object_of_expenditures]").html(data);
+                        $("select[name=object_of_expenditures]").html('<option value="">Select Object of Expenditures</option>' + data);
                     } 
                 });
             });
@@ -356,11 +358,7 @@
                     url: url_expense_classes + id,
                     method: "GET",
                     success: function(data){
-                        $("#office_id").html(data);
-                        $('#office_id').select2({
-                            "theme": 'bootstrap',
-                            placeholder: "Select expense class"
-                        });
+                        $("#office_id").html('<option value="">Select Office</option>' + data);
                     }
                 });
             });

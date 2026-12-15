@@ -131,6 +131,7 @@
         });
       })
     </script>
+    @include('components.searchable-select', ['theme' => 'bootstrap'])
     @yield('javascript')
 
 

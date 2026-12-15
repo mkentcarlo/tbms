@@ -56,7 +56,7 @@
 
                         <div>
                             <label for="office_id" class="form-label">Office</label>
-                            <select name="office_id" id="office_id" class="form-input" required>
+                            <select name="office_id" id="office_id" class="form-input js-searchable" required>
                                 <option value="">Select Office</option>
                                 @foreach($offices as $office)
                                     <option value="{{ $office->id }}" {{ $expense->office_id == $office->id ? 'selected' : '' }}>

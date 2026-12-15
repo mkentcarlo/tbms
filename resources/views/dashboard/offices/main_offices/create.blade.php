@@ -44,7 +44,7 @@
 
                 <div>
                     <label for="office_category_id" class="form-label">Office Group</label>
-                    <select name="office_category_id" id="office_category_id" class="form-input" required>
+                    <select name="office_category_id" id="office_category_id" class="form-input js-searchable" required>
                         <option value="">Select Office Group</option>
                         @foreach($office_groups as $office_group)
                             <option value="{{ $office_group->id }}" {{ old('office_category_id') == $office_group->id ? 'selected' : '' }}>

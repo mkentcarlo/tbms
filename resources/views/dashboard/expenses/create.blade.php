@@ -104,7 +104,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label for="category" class="form-label">Category</label>
-                            <select name="office_category_id" id="category" class="form-input">
+                            <select name="office_category_id" id="category" class="form-input js-searchable">
                                 <option value="">Select Category</option>
                                 @foreach($categories as $category)
                                     <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -115,7 +115,7 @@
 
                         <div>
                             <label for="object_of_expenditures" class="form-label">Object of Expenditure</label>
-                            <select name="object_of_expenditures" id="object_of_expenditures" class="form-input">
+                            <select name="object_of_expenditures" id="object_of_expenditures" class="form-input js-searchable">
                                 <option value="">Select Object</option>
                             </select>
                             <p class="mt-1 text-xs text-gray-500">Please select object of expenditure</p>
@@ -123,7 +123,7 @@
 
                         <div>
                             <label for="office_id" class="form-label">Expense Class</label>
-                            <select name="office_id" id="office_id" class="form-input" required>
+                            <select name="office_id" id="office_id" class="form-input js-searchable" required>
                                 <option value="">Select Expense Class</option>
                             </select>
                             <p class="mt-1 text-xs text-gray-500">Please select expense class</p>
@@ -289,6 +289,8 @@
             // Category change - load object of expenditures
             $('#category').change(function(){
                 var id = $(this).val();
+                // The old choice belongs to the previous category
+                $("#office_id").html('<option value="">Select Expense Class</option>');
                 if (id) {
                     $.ajax({
                         url: url + id,

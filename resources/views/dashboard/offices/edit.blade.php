@@ -22,7 +22,7 @@
                           <div class="form-group row">
                             <label class="col-md-3 col-form-label" for="category">Select Office</label>
                             <div class="col-md-9">
-                            <select name="office_category_id" id="category" class="form-control">
+                            <select name="office_category_id" id="category" class="form-control js-searchable">
                               <option value="">-----------</option>
                               @foreach($categories as $category)
                               <option {{$expense_class->category->parent_id == $category->id ? 'selected' : ''}} value="{{$category->id}}">{{$category->name}}</option>
@@ -33,9 +33,9 @@
                           </div>
 
                           <div class="form-group row">
-                            <label class="col-md-3 col-form-label" for="category">Office group</label>
+                            <label class="col-md-3 col-form-label" for="object_of_expenditures">Office group</label>
                             <div class="col-md-9">
-                            <select name="object_of_expenditures" id="category" class="form-control">
+                            <select name="object_of_expenditures" id="object_of_expenditures" class="form-control js-searchable">
                               @foreach($object_expenditures as $object_expenditure)
                                 <option {{$expense_class->category->id == $object_expenditure->id ? 'selected' : ''}} value="{{$object_expenditure->id}}">{{$object_expenditure->name}}</option>
                               @endforeach

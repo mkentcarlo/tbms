@@ -68,7 +68,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
                                 <label for="category" class="form-label">Office Group <span class="text-red-500">*</span></label>
-                                <select name="office_category_id" id="category" class="form-input">
+                                <select name="office_category_id" id="category" class="form-input js-searchable">
                                     <option value="">Select Office Group</option>
                                     @foreach($categories as $category)
                                         <option value="{{ $category->id }}" {{ $category->id == $allotment->expense_class->category->parent->id ? 'selected' : '' }}>
@@ -81,7 +81,7 @@
 
                             <div>
                                 <label for="object_of_expenditures" class="form-label">Office <span class="text-red-500">*</span></label>
-                                <select name="object_of_expenditures" id="object_of_expenditures" class="form-input">
+                                <select name="object_of_expenditures" id="object_of_expenditures" class="form-input js-searchable">
                                     @foreach($object_expenditures as $object_expenditure)
                                         <option value="{{ $object_expenditure->id }}" {{ $object_expenditure->id == $allotment->expense_class->category->id ? 'selected' : '' }}>
                                             {{ $object_expenditure->name }}
@@ -93,7 +93,7 @@
 
                             <div>
                                 <label for="office_id" class="form-label">Expense Class <span class="text-red-500">*</span></label>
-                                <select name="office_id" id="office_id" class="form-input" required>
+                                <select name="office_id" id="office_id" class="form-input js-searchable" required>
                                     @foreach($expense_classes as $expense_class)
                                         <option value="{{ $expense_class->id }}" {{ $expense_class->id == $allotment->office_id ? 'selected' : '' }}>
                                             {{ $expense_class->name }}
@@ -198,6 +198,8 @@
             // Category change - load offices (OOE)
             $('#category').change(function(){
                 var id = $(this).val();
+                // The old choice belongs to the previous category
+                $("#office_id").html('<option value="">Select Expense Class</option>');
                 if (id) {
                     $.ajax({
                         url: url + id,
@@ -221,10 +223,6 @@
                         method: "GET",
                         success: function(data){
                             $("#office_id").html('<option value="">Select Expense Class</option>' + data);
-                            $('#office_id').select2({
-                                "theme": 'bootstrap',
-                                placeholder: "Select expense class"
-                            });
                         }
                     });
                 } else {

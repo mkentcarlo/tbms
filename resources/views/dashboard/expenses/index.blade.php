@@ -53,7 +53,7 @@
                         <!-- Category -->
                         <div>
                             <label for="category" class="form-label">Category</label>
-                            <select name="office_category_id" id="category" class="form-input">
+                            <select name="office_category_id" id="category" class="form-input js-searchable">
                                 <option value="">All Categories</option>
                                 @foreach($categories as $category)
                                     <option value="{{ $category->id }}" {{ request('office_category_id') == $category->id ? 'selected' : '' }}>
@@ -66,7 +66,7 @@
                         <!-- Object of Expenditures -->
                         <div>
                             <label for="object_of_expenditures" class="form-label">Object of Expenditures</label>
-                            <select name="object_of_expenditures" id="object_of_expenditures" class="form-input">
+                            <select name="object_of_expenditures" id="object_of_expenditures" class="form-input js-searchable">
                                 <option value="">All Objects</option>
                             </select>
                         </div>
@@ -74,7 +74,7 @@
                         <!-- Office -->
                         <div>
                             <label for="office_id" class="form-label">Office</label>
-                            <select name="office_id" id="office_id" class="form-input">
+                            <select name="office_id" id="office_id" class="form-input js-searchable">
                                 <option value="">All Offices</option>
                                 @foreach($offices as $office)
                                     <option value="{{ $office->id }}" {{ request('office_id') == $office->id ? 'selected' : '' }}>
@@ -249,7 +249,7 @@
             setTimeout(() => {
                 var officeId = {{ request('office_id', 'null') }};
                 if (officeId) {
-                    $('select[name=office_id]').val(officeId);
+                    $('select[name=office_id]').val(officeId).trigger('change.select2');
                 }
             }, 2000);
 

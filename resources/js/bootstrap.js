@@ -3,9 +3,10 @@
  * Updated to work with modern module system
  */
 
-// jQuery setup (if needed for legacy code)
+// jQuery setup (if needed for legacy code). Keep the copy already on the page:
+// replacing it would drop its plugins (Select2) and split event handlers.
 import jQuery from 'jquery';
-window.$ = window.jQuery = jQuery;
+window.$ = window.jQuery = window.jQuery || jQuery;
 
 // Axios setup
 import axios from 'axios';

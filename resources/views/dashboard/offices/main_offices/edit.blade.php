@@ -21,7 +21,7 @@
                           <div class="form-group row">
                             <label class="col-md-3 col-form-label" for="category">Office Group</label>
                             <div class="col-md-9">
-                            <select name="office_category_id" id="category" class="form-control">
+                            <select name="office_category_id" id="category" class="form-control js-searchable">
                               <option value="">-----------</option>
                               @foreach($office_groups as $office_group)
                               <option value="{{$office_group->id}}" {{$office->parent_id == $office_group->id ? 'selected' : ''}}>{{$office_group->name}}</option>

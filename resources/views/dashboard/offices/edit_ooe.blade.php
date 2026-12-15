@@ -21,7 +21,7 @@
                           <div class="form-group row">
                             <label class="col-md-3 col-form-label" for="category">Office</label>
                             <div class="col-md-9">
-                            <select name="office_category_id" id="category" class="form-control">
+                            <select name="office_category_id" id="category" class="form-control js-searchable">
                               <option value="">-----------</option>
                               @foreach($categories as $category)
                               <option value="{{$category->id}}" {{$ooe->parent_id == $category->id ? 'selected' : ''}}>{{$category->name}}</option>

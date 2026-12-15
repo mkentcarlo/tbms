@@ -62,7 +62,7 @@
 
                 <div>
                     <label for="office_category_id" class="form-label">Office Group <span class="text-red-500">*</span></label>
-                    <select name="office_category_id" id="category" class="form-input" required>
+                    <select name="office_category_id" id="category" class="form-input js-searchable" required>
                         <option value="">Select Office Group</option>
                         @foreach($categories as $category)
                             <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -73,7 +73,7 @@
 
                 <div>
                     <label for="object_of_expenditures" class="form-label">Object of Expenditures <span class="text-red-500">*</span></label>
-                    <select name="object_of_expenditures" id="object_of_expenditures" class="form-input" required>
+                    <select name="object_of_expenditures" id="object_of_expenditures" class="form-input js-searchable" required>
                         <option value="">Select Object of Expenditures</option>
                     </select>
                     <p class="mt-1 text-xs text-gray-500">Please select object of expenditures</p>
@@ -81,7 +81,7 @@
 
                 <div>
                     <label for="office_id" class="form-label">Expense Class <span class="text-red-500">*</span></label>
-                    <select name="office_id" id="office_id" class="form-input" required>
+                    <select name="office_id" id="office_id" class="form-input js-searchable" required>
                         <option value="">Select Expense Class</option>
                     </select>
                     <p class="mt-1 text-xs text-gray-500">Please select expense class</p>
@@ -140,6 +140,8 @@
         $(document).ready(function(){
             $('#category').change(function(){
                 var id = $(this).val();
+                // The old choice belongs to the previous category
+                $("#office_id").html('<option value="">Select Expense Class</option>');
                 if (id) {
                     $.ajax({
                         url: url + id,
@@ -163,10 +165,6 @@
                         method: "GET",
                         success: function(data){
                             $("#office_id").html('<option value="">Select Expense Class</option>' + data);
-                            $('#office_id').select2({
-                                "theme" : 'bootstrap',
-                                placeholder: "Select expense class"
-                            });
                         }
                     });
                 } else {

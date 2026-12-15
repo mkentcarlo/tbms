@@ -63,7 +63,8 @@ class ModalManager {
 
         // ESC key to close
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
+            // defaultPrevented: Esc was already used to close an open dropdown
+            if (e.key === 'Escape' && !e.defaultPrevented) {
                 console.log('ModalManager: ESC pressed, closing all modals');
                 this.closeAll();
             }
