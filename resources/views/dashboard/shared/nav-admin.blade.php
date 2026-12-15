@@ -1,7 +1,7 @@
       <div class="c-sidebar-brand">TBMS</div>
       <nav class="c-sidebar-nav">
         <ul class="c-nav">
-          <li class="c-nav-item"><a class="c-nav-link" href="/">
+          <li class="c-nav-item"><a class="c-nav-link" href="{{ route('dashboard.index') }}">
               <svg class="c-nav-icon">
                 <use xlink:href="/assets/icons/coreui/free-symbol-defs.svg#cui-speedometer"></use>
               </svg> Dashboard<span class="badge badge-info">NEW</span></a></li>

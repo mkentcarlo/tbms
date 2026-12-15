@@ -134,7 +134,7 @@ class MenusTableSeeder extends Seeder
             'name' => 'sidebar menu'
         ]);
         $this->menuId = DB::getPdo()->lastInsertId();  //set menuId
-        $this->insertLink('guest,user,admin', 'Dashboard', '/', 'cil-speedometer');
+        $this->insertLink('guest,user,admin', 'Dashboard', '/dashboard', 'cil-speedometer');
         $this->beginDropdown('admin', 'Settings', 'cil-calculator');
             $this->insertLink('admin', 'Notes',                   '/notes');
             $this->insertLink('admin', 'Users',                   '/users');
@@ -203,7 +203,7 @@ class MenusTableSeeder extends Seeder
         ]);
         $this->menuId = DB::getPdo()->lastInsertId();  //set menuId
         $this->beginDropdown('guest,user,admin', 'Pages');
-        $id = $this->insertLink('guest,user,admin', 'Dashboard',    '/');
+        $id = $this->insertLink('guest,user,admin', 'Dashboard',    '/dashboard');
         $id = $this->insertLink('user,admin', 'Notes',              '/notes');
         $id = $this->insertLink('admin', 'Users',                   '/users');
         $this->endDropdown();

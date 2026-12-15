@@ -105,7 +105,7 @@ Route::group(['middleware' => ['get.menu']], function () {
         Route::delete('profile/picture', 'admin\ProfileController@removePicture')->name('profile.picture.remove');
 
         // Dashboard
-        Route::get('/', 'admin\DashboardController@index')->name('dashboard.index');
+        Route::get('dashboard', 'admin\DashboardController@index')->name('dashboard.index');
         Route::post('/select_office', 'admin\DashboardController@selectOffice')->name('dashboard.select_office');
         Route::post('/select_date', 'admin\DashboardController@selectDate')->name('dashboard.select_date');
 

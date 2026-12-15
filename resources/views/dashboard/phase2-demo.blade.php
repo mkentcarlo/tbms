@@ -5,7 +5,7 @@
 @section('breadcrumbs')
     <li>
         <div class="flex items-center">
-            <a href="/" class="text-gray-400 hover:text-gray-500">Home</a>
+            <a href="{{ route('dashboard.index') }}" class="text-gray-400 hover:text-gray-500">Home</a>
         </div>
     </li>
     <li>

@@ -36,7 +36,7 @@ if(!function_exists('renderDropdown')){
         </div>
         <ul class="c-sidebar-nav">
             <li class="c-sidebar-nav-item">
-            <a class="c-sidebar-nav-link" href="{{url('/')}}">Dashboard</a>
+            <a class="c-sidebar-nav-link" href="{{ route('dashboard.index') }}">Dashboard</a>
             </li>
             <li class="c-sidebar-nav-dropdown">
                 <a class="c-sidebar-nav-dropdown-toggle" href="javascript:;">Manage Offices</a>
