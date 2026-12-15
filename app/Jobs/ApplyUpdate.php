@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Pulls the latest code from origin/main and brings the install up to date:
- * git pull -> composer install (only if composer.lock changed) -> migrate -> clear caches.
+ * database backup -> git pull -> composer install (only if composer.lock changed) -> migrate -> clear caches.
  *
  * Progress is written to the cache keys read by UpdateController@status:
  *   update_in_progress (bool) and update_status (status, step, log, completed_at).
@@ -45,6 +45,17 @@ class ApplyUpdate implements ShouldQueue
         $failed = false;
 
         try {
+            // 0. Back up the database before anything changes
+            $this->setStatus('running', 'Backing up database');
+            try {
+                $backupCode = Artisan::call('backup:database');
+                $this->addLog('Back up database', $backupCode === 0 ? 'success' : 'warning',
+                    $backupCode === 0 ? 'Database backup created.' : 'Database backup failed; continuing without one.',
+                    trim(Artisan::output()));
+            } catch (\Throwable $e) {
+                $this->addLog('Back up database', 'warning', 'Database backup failed; continuing without one: ' . $e->getMessage());
+            }
+
             // 1. Pull latest code
             $git = $this->findGit();
             if (!$git) {

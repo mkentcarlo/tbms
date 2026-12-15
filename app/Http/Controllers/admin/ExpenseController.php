@@ -35,7 +35,7 @@ class ExpenseController extends Controller
         $office_id = $request->input('office_id');
         $categories = OfficeCategory::where('parent_id', 0)->get();
         $m = $request->input('m');
-        $y = $request->input('y');
+        $y = $request->input('y', date('Y')); // default to current year
         $s = $request->input('s');
         if($office_id!=''){
             $query = $query->where('office_id', $request->input('office_id'));
@@ -157,7 +157,7 @@ class ExpenseController extends Controller
 
         $print_link = route('expense.print', ['id' => $expense->id]);
 
-        $request->session()->flash('message', 'Successfully added expense. <a class="print" href="'.$print_link.'">Click here</a> to print.');
+        $request->session()->flash('message', 'Successfully added expense. <a class="print underline font-semibold text-green-700 hover:text-green-900" href="'.e($print_link).'" target="_blank">Click here</a> to print.');
         return redirect()->route($request->input('redirect_to'));
     }
 

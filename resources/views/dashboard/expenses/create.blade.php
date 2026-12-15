@@ -310,15 +310,11 @@
                         url: url_expense_classes + id,
                         method: "GET",
                         success: function(data){
-                            $("#office_id").html('<option value="">Select Expense Class</option>' + data);
-                            $('#office_id').select2({
-                                "theme": 'bootstrap',
-                                placeholder: "Select expense class"
-                            });
+                            $('#office_id').html('<option value="">Select Expense Class</option>' + data);
                         }
                     });
                 } else {
-                    $("#office_id").html('<option value="">Select Expense Class</option>');
+                    $('#office_id').html('<option value="">Select Expense Class</option>');
                 }
             });
 

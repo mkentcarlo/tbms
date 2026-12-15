@@ -13,6 +13,8 @@
 
     <!-- Styles -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet" crossorigin="anonymous" />
+    <style>.select2-container { z-index: 9999 !important; }</style>
 
     @yield('styles')
 </head>
@@ -55,7 +57,7 @@
                                         </svg>
                                     </div>
                                     <div class="ml-3">
-                                        <p class="text-sm font-medium text-green-800">{{ session('message') }}</p>
+                                        <p class="text-sm font-medium text-green-800">{!! session('message') !!}</p>
                                     </div>
                                 </div>
                             </div>
@@ -99,7 +101,8 @@
 
     <!-- jQuery (for legacy scripts) -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js" crossorigin="anonymous"></script>
+
     @yield('scripts')
 </body>
 </html>

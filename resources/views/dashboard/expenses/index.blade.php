@@ -166,6 +166,14 @@
                                     <td class="px-4 py-3 whitespace-nowrap text-sm font-medium sticky right-0 bg-white group-hover:bg-gray-50 shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.1)]">
                                         <div class="flex items-center justify-end gap-1">
                                             <a 
+                                                href="{{ route('expense.edit', ['id' => $expense->id]) }}" 
+                                                class="btn-primary btn-sm inline-flex items-center gap-1">
+                                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                </svg>
+                                                Edit
+                                            </a>
+                                            <a 
                                                 href="{{ route('expense.print', ['id' => $expense->id]) }}" 
                                                 target="_blank"
                                                 class="btn-secondary btn-sm inline-flex items-center gap-1 print-link">

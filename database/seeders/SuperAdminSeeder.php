@@ -15,10 +15,27 @@ class SuperAdminSeeder extends Seeder
      */
     public function run(): void
     {
-        // Create super_admin role if it doesn't exist
-        $superAdminRole = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
-        $adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
-        $userRole = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
+        // Clear permission cache first
+        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        
+        // Create roles if they don't exist (check by name only, let guard default)
+        $superAdminRole = Role::where('name', 'super_admin')->first();
+        if (!$superAdminRole) {
+            $superAdminRole = Role::create(['name' => 'super_admin', 'guard_name' => 'web']);
+            $this->command->info('Created super_admin role');
+        }
+        
+        $adminRole = Role::where('name', 'admin')->first();
+        if (!$adminRole) {
+            $adminRole = Role::create(['name' => 'admin', 'guard_name' => 'web']);
+            $this->command->info('Created admin role');
+        }
+        
+        $userRole = Role::where('name', 'user')->first();
+        if (!$userRole) {
+            $userRole = Role::create(['name' => 'user', 'guard_name' => 'web']);
+            $this->command->info('Created user role');
+        }
 
         // Check if user already exists (including soft-deleted)
         $superAdmin = User::withTrashed()->where('email', 'superadmin@admin.com')->first();

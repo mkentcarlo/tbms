@@ -230,8 +230,8 @@
             <div class="absolute bottom-1/4 right-12 w-24 h-24 bg-indigo-400/10 rounded-full blur-2xl"></div>
         </div>
 
-        <!-- Right side - Login form -->
-        <div class="flex-1 flex flex-col justify-center py-12 px-4 sm:px-6 lg:flex-none lg:w-[480px] xl:w-[520px]">
+        <!-- Right side - Login form (z-20 so it sits above left panel and is clickable) -->
+        <div class="relative z-20 flex-1 flex flex-col justify-center py-12 px-4 sm:px-6 lg:flex-none lg:w-[480px] xl:w-[520px]">
             <div class="mx-auto w-full max-w-sm lg:max-w-md">
                 <!-- Mobile logo and time -->
                 <div class="lg:hidden text-center mb-6 fade-in-up" x-data="clockWidget()" x-init="startClock()">
