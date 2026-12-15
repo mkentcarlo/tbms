@@ -62,6 +62,12 @@
                               <textarea class="form-control" id="remarks" name="remarks" rows="4" placeholder="Remarks..">{{$allotment->remarks}}</textarea>
                             </div>
                           </div>
+                          <div class="form-group row">
+                            <label class="col-md-3 col-form-label" for="program">Program</label>
+                            <div class="col-md-9">
+                              <input type="text" class="form-control" id="program" name="program" placeholder="Program (optional).." value="{{$expense->program}}"/>
+                            </div>
+                          </div>
                         
                     </div>
                     <div class="card-footer">

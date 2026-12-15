@@ -99,7 +99,7 @@
                     </tr>
                     <tr>
                         <td>PROGRAM:</td>
-                        <td></td>
+                        <td>{{$expense->program}}</td>
                     </tr>
                 </table>
                 <p class="text-center"><strong>STATUS OF APPROPRIATION AND ALLOTMENT</strong></p>
@@ -186,7 +186,7 @@
                     </tr>
                     <tr>
                         <td>PROGRAM:</td>
-                        <td></td>
+                        <td>{{$expense->program}}</td>
                     </tr>
                 </table>
                 <p class="text-center"><strong>STATUS OF APPROPRIATION AND ALLOTMENT</strong></p>

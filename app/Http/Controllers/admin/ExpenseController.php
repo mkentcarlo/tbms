@@ -134,6 +134,7 @@ class ExpenseController extends Controller
         $expense->office_id = $request->input('office_id');
         $expense->amount = $request->input('amount');
         $expense->remarks = $request->input('remarks');
+        $expense->program = $request->input('program');
         $expense->account_code = $request->input('account_code');
         $expense->expense_class = $request->input('office_id');
         $expense->save();
@@ -188,6 +189,7 @@ class ExpenseController extends Controller
         $expense->office_id = $request->input('office_id');
         $expense->amount = $request->input('amount');
         $expense->remarks = $request->input('remarks');
+        $expense->program = $request->input('program');
         $expense->save();
 
         $transaction = Transaction::find($expense->transaction->id);
