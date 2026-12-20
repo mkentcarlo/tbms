@@ -17,9 +17,6 @@
 
 @section('content')
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        @if(session('error'))
-            <div class="lg:col-span-2 rounded-lg bg-red-50 p-4 border border-red-200 text-sm text-red-800">{{ session('error') }}</div>
-        @endif
         @if($errors->any())
             <div class="lg:col-span-2 rounded-lg bg-red-50 p-4 border border-red-200 text-sm text-red-800">
                 @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach

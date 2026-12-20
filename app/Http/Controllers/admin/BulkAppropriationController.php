@@ -57,4 +57,18 @@ class BulkAppropriationController extends Controller
         }
         return view('dashboard.allotments.bulk_review', ['r' => $result]);
     }
+
+    public function save()
+    {
+        $result = session(self::SESSION_KEY);
+        if (!$result || empty($result['targets'])) {
+            return redirect()->route('bulk_appropriation.index')->with('error', 'Nothing to save. Please upload the sheet again.');
+        }
+
+        session()->forget(self::SESSION_KEY);
+        $counts = AppropriationUpload::apply((int) $result['year'], $result['targets']);
+
+        return redirect()->route('allotment.index')
+            ->with('message', "Appropriations saved: {$counts['changed']} changed, {$counts['new']} new.");
+    }
 }

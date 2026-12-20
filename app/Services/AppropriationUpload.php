@@ -5,9 +5,11 @@ namespace App\Services;
 use App\Exports\AppropriationSheetExport;
 use App\Models\Allotment;
 use App\Models\Office;
+use App\Models\Transaction;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Turns an uploaded appropriation sheet into a review summary.
+ * Turns an uploaded appropriation sheet into a review summary, and saves the approved amounts.
  */
 class AppropriationUpload
 {
@@ -91,6 +93,70 @@ class AppropriationUpload
         }
 
         return $result;
+    }
+
+    public const REMARK = 'Bulk appropriation upload';
+
+    /**
+     * Replace each expense class's appropriation (month 0) for the year with the target amount.
+     *
+     * @param  array<int, float>  $targets  office_id => amount
+     * @return array{changed: int, new: int}
+     */
+    public static function apply(int $year, array $targets): array
+    {
+        $counts = ['changed' => 0, 'new' => 0];
+
+        DB::transaction(function () use ($year, $targets, &$counts) {
+            foreach ($targets as $officeId => $amount) {
+                $rows = Allotment::with('transaction')->where('office_id', $officeId)
+                    ->where('year', $year)->where('month', 0)->orderBy('id')->get();
+
+                if ($rows->isNotEmpty()) {
+                    $keep = $rows->shift();
+                    $keep->amount = $amount;
+                    $keep->save();
+                    if ($keep->transaction) {
+                        $keep->transaction->amount = $amount;
+                        $keep->transaction->save();
+                    }
+                    foreach ($rows as $extra) {
+                        optional($extra->transaction)->delete();
+                        $extra->delete();
+                    }
+                    $counts['changed']++;
+                    continue;
+                }
+
+                $allotment = new Allotment();
+                $allotment->year = $year;
+                $allotment->month = 0;
+                $allotment->office_id = $officeId;
+                $allotment->amount = $amount;
+                $allotment->remarks = self::REMARK;
+                $allotment->save();
+
+                $transaction = new Transaction();
+                $transaction->reference_id = $allotment->id;
+                $transaction->type = 'allotment';
+                $transaction->recepient = $officeId;
+                $transaction->amount = $amount;
+                $transaction->ending_balance = 0;
+                $transaction->remarks = self::REMARK;
+                $transaction->transaction_date = $allotment->created_at;
+                $transaction->allotment_total_quarter = 0;
+                $transaction->expense_total = 0;
+                $transaction->allotment_available = 0;
+                $transaction->save();
+                $counts['new']++;
+            }
+        });
+
+        foreach (array_keys($targets) as $officeId) {
+            Transaction::recalculateEndingBalances($officeId, $year);
+        }
+
+        return $counts;
     }
 
     private static function wholeNumber($value): ?int

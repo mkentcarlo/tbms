@@ -164,6 +164,7 @@ Route::group(['middleware' => ['get.menu']], function () {
         Route::get('allotments/bulk/download', 'admin\BulkAppropriationController@download')->name('bulk_appropriation.download');
         Route::post('allotments/bulk/upload', 'admin\BulkAppropriationController@upload')->name('bulk_appropriation.upload');
         Route::get('allotments/bulk/review', 'admin\BulkAppropriationController@review')->name('bulk_appropriation.review');
+        Route::post('allotments/bulk/save', 'admin\BulkAppropriationController@save')->name('bulk_appropriation.save');
 
         // Reports
         Route::get('reports', 'admin\ReportsController@index')->name('reports.index');
