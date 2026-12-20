@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\RoleHierarchy;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -38,6 +39,11 @@ class SuperAdminSeeder extends Seeder
         }
 
         // Check if user already exists (including soft-deleted)
+        // Order used by the Roles page (lowest number = highest rank)
+        foreach ([$superAdminRole, $adminRole, $userRole] as $rank => $role) {
+            RoleHierarchy::firstOrCreate(['role_id' => $role->id], ['hierarchy' => $rank]);
+        }
+
         $superAdmin = User::withTrashed()->where('email', 'superadmin@admin.com')->first();
 
         if ($superAdmin) {
