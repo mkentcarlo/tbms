@@ -4,6 +4,8 @@ namespace App\Http\Controllers\admin;
 
 use App\Exports\AppropriationSheetExport;
 use App\Http\Controllers\Controller;
+use App\Imports\RawSheetImport;
+use App\Services\AppropriationUpload;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -22,5 +24,37 @@ class BulkAppropriationController extends Controller
         $data = $request->validate(['year' => 'required|integer|between:2021,' . ((int) date('Y') + 1)]);
         $year = (int) $data['year'];
         return Excel::download(new AppropriationSheetExport($year), "appropriations-$year.xlsx");
+    }
+
+    public function upload(Request $request)
+    {
+        $request->validate(
+            ['sheet' => 'required|file|mimes:xlsx|max:5120'],
+            ['sheet.mimes' => 'Please upload the Excel sheet (.xlsx) you downloaded from this page.']
+        );
+
+        try {
+            $rows = Excel::toArray(new RawSheetImport, $request->file('sheet'))[0] ?? [];
+        } catch (\Throwable $e) {
+            report($e);
+            return redirect()->route('bulk_appropriation.index')->with('error', 'The file could not be read. Please upload the .xlsx sheet you downloaded from this page.');
+        }
+
+        $result = AppropriationUpload::parse($rows);
+        if ($result['error']) {
+            return redirect()->route('bulk_appropriation.index')->with('error', $result['error']);
+        }
+
+        session([self::SESSION_KEY => $result]);
+        return redirect()->route('bulk_appropriation.review');
+    }
+
+    public function review()
+    {
+        $result = session(self::SESSION_KEY);
+        if (!$result) {
+            return redirect()->route('bulk_appropriation.index');
+        }
+        return view('dashboard.allotments.bulk_review', ['r' => $result]);
     }
 }
