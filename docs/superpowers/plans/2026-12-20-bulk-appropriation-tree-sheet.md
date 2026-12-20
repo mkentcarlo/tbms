@@ -21,7 +21,7 @@
 
 ### Task 1: Tree sheet + header-based parse
 Files: `app/Exports/AppropriationSheetExport.php`, `app/Services/AppropriationUpload.php`, tests `tests/Feature/BulkAppropriationDownloadTest.php`, `tests/Feature/BulkAppropriationUploadTest.php`.
-- [ ] Tests: `test_sheet_is_a_tree_in_report_order` (rows: group heading, office heading, type headings in PS/MOOE/CO order, class rows with ID + amount; headings have no ID and a `=SUM(` amount), `test_heading_totals_add_up` (calculated values), `test_class_without_group_listed_last`, `test_old_flat_sheet_still_uploads`, `test_tree_sheet_round_trip_reads_only_class_rows`. Update existing tests to the new columns. Run → FAIL.
+- [ ] Tests: `test_sheet_is_a_tree_in_report_order` (rows: group heading, office heading, type headings in PS/MOOE/CO order, class rows with ID + amount; headings have no ID and a `=SUBTOTAL(9,…)` amount), `test_heading_totals_add_up` (calculated values), `test_class_without_group_listed_last`, `test_old_flat_sheet_still_uploads`, `test_tree_sheet_round_trip_reads_only_class_rows`. Update existing tests to the new columns. Run → FAIL.
 - [ ] Implement; run → PASS; commit.
 
 ### Task 2: Keep AB and supplemental rows

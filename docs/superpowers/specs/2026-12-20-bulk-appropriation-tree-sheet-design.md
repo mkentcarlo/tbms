@@ -7,7 +7,7 @@ Appropriation = allotment with blank month (month 0), the year budget of an expe
 - Sheet order and tree = Reports page: Office Group → Office → Personal Services / MOOE / Capital Outlay → Expense Class.
   Groups, offices and classes in creation (id) order.
 - Columns: ID | Office / Expense Class (indented by level) | Appropriation. Only class rows have an ID and an editable
-  (yellow) amount. Group / office / type rows are bold headings whose amount is an Excel SUM of the rows below.
+  (yellow) amount. Group / office / type rows are bold headings whose amount is an Excel SUBTOTAL of the rows below.
 - Upload reads only rows with an ID; heading/total rows are ignored. Review and Save unchanged.
 - Classes with both an Annual Budget and a supplemental appropriation (several month-0 rows): keep all rows and save only
   the difference as a new row remarked "Bulk appropriation upload". Single-row classes are updated in place; classes with
