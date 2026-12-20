@@ -116,7 +116,8 @@ class AppropriationUpload
     }
 
     /**
-     * Replace each expense class's appropriation (month 0) for the year with the target amount.
+     * Set each expense class's appropriation (month 0) for the year to the target amount: a single record is
+     * updated, none gets a new record, and several (annual budget + supplemental) get a new record for the difference.
      * With $expected, a row whose appropriation changed since it was reviewed is skipped, not overwritten.
      *
      * @param  array<int, float>  $targets  office_id => amount
@@ -142,42 +143,29 @@ class AppropriationUpload
                     }
                 }
 
-                if ($rows->isNotEmpty()) {
-                    $keep = $rows->shift();
+                if ($rows->count() === 1) {
+                    $keep = $rows->first();
                     $keep->amount = $amount;
                     $keep->save();
                     if ($keep->transaction) {
                         $keep->transaction->amount = $amount;
                         $keep->transaction->save();
                     }
-                    foreach ($rows as $extra) {
-                        optional($extra->transaction)->delete();
-                        $extra->delete();
-                    }
                     $counts['changed']++;
                     continue;
                 }
 
-                $allotment = new Allotment();
-                $allotment->year = $year;
-                $allotment->month = 0;
-                $allotment->office_id = $officeId;
-                $allotment->amount = $amount;
-                $allotment->remarks = self::REMARK;
-                $allotment->save();
+                if ($rows->count() > 1) {
+                    // Annual budget + supplemental records: keep them all and record only the difference.
+                    $difference = round($amount - (float) $rows->sum('amount'), 2);
+                    if (abs($difference) >= 0.005) {
+                        self::addRow($year, $officeId, $difference);
+                        $counts['changed']++;
+                    }
+                    continue;
+                }
 
-                $transaction = new Transaction();
-                $transaction->reference_id = $allotment->id;
-                $transaction->type = 'allotment';
-                $transaction->recepient = $officeId;
-                $transaction->amount = $amount;
-                $transaction->ending_balance = 0;
-                $transaction->remarks = self::REMARK;
-                $transaction->transaction_date = $allotment->created_at;
-                $transaction->allotment_total_quarter = 0;
-                $transaction->expense_total = 0;
-                $transaction->allotment_available = 0;
-                $transaction->save();
+                self::addRow($year, $officeId, $amount);
                 $counts['new']++;
             }
         });
@@ -187,6 +175,30 @@ class AppropriationUpload
         }
 
         return $counts;
+    }
+
+    private static function addRow(int $year, int $officeId, float $amount): void
+    {
+        $allotment = new Allotment();
+        $allotment->year = $year;
+        $allotment->month = 0;
+        $allotment->office_id = $officeId;
+        $allotment->amount = $amount;
+        $allotment->remarks = self::REMARK;
+        $allotment->save();
+
+        $transaction = new Transaction();
+        $transaction->reference_id = $allotment->id;
+        $transaction->type = 'allotment';
+        $transaction->recepient = $officeId;
+        $transaction->amount = $amount;
+        $transaction->ending_balance = 0;
+        $transaction->remarks = self::REMARK;
+        $transaction->transaction_date = $allotment->created_at;
+        $transaction->allotment_total_quarter = 0;
+        $transaction->expense_total = 0;
+        $transaction->allotment_available = 0;
+        $transaction->save();
     }
 
     private static function wholeNumber($value): ?int
