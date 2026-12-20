@@ -1,48 +1,37 @@
-@extends('dashboard.base')
+@extends('layouts.modern')
 
-@section('content')
+@section('title', 'Role Details')
 
-
-<div class="container-fluid">
-  <div class="fade-in">
-    <div class="row">
-      <div class="col-sm-12">
-        <div class="card">
-          <div class="card-header"><h4>Menu roles</h4></div>
-            <div class="card-body">
-                <table class="table table-striped table-bordered datatable">
-                    <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Created at</th>
-                            <th>Updated at</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>
-                                {{ $role->name }}
-                            </td>
-                            <td>
-                                {{ $role->created_at }}
-                            </td>
-                            <td>
-                                {{ $role->updated_at }}
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-                <a class="btn btn-primary" href="{{ route('roles.index') }}">Return</a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
+@section('breadcrumbs')
+    <li><a href="{{ route('dashboard.index') }}">Home</a></li>
+    <li><a href="{{ route('roles.index') }}">Roles</a></li>
+    <li class="text-gray-500">Details</li>
 @endsection
 
-@section('javascript')
+@section('page-header')
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Role: {{ $role->name }}</h1>
+            <p class="mt-1 text-sm text-gray-500">Role details</p>
+        </div>
+        <a href="{{ route('roles.index') }}" class="btn-outline">
+            <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+            Back to Roles
+        </a>
+    </div>
+@endsection
 
+@section('content')
+    <div class="card">
+        <div class="card-body">
+            <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                <div><dt class="text-gray-500">Name</dt><dd class="mt-1 font-semibold text-gray-900">{{ $role->name }}</dd></div>
+                <div><dt class="text-gray-500">Created</dt><dd class="mt-1 text-gray-900">{{ $role->created_at }}</dd></div>
+                <div><dt class="text-gray-500">Updated</dt><dd class="mt-1 text-gray-900">{{ $role->updated_at }}</dd></div>
+            </dl>
+        </div>
+        <div class="card-footer flex justify-end gap-3">
+            <a href="{{ route('roles.edit', $role->id) }}" class="btn-primary">Edit Role</a>
+        </div>
+    </div>
 @endsection

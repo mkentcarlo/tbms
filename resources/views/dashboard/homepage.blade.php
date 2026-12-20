@@ -290,9 +290,6 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('js/Chart.min.js') }}"></script>
-    <script src="{{ asset('js/coreui-chartjs.bundle.js') }}"></script>
-    <script src="{{ asset('js/main.js') }}" defer></script>
 
     <script>
         var url = "{{ url('offices/expense_classes/load_ooes/') }}/";

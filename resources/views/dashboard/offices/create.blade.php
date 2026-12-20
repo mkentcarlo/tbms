@@ -85,7 +85,6 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('js/typeahead.js') }}"></script>
     <script>
         var url = "{{ url('offices/expense_classes/load_ooes/') }}/";
         $(document).ready(function(){
@@ -103,15 +102,7 @@
                     $("select[name=object_of_expenditures]").html('<option value="">Select Object of Expenditures</option>');
                 }
             });
-
-            var path = "{{ route('office.load_tags') }}";
-            $('input#description').typeahead({
-                source: function (query, process) {
-                    return $.get(path, { query: query }, function (data) {
-                        return process(data);
-                    });
-                }
-            });
         });
     </script>
+    @include('components.tag-suggestions', ['input' => 'description'])
 @endsection

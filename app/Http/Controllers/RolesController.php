@@ -6,7 +6,6 @@ use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
 use Illuminate\Support\Facades\DB;
-use App\Models\Menurole;
 use App\Models\RoleHierarchy;
 
 class RolesController extends Controller
@@ -143,19 +142,19 @@ class RolesController extends Controller
      */
     public function destroy($id, Request $request)
     {
-        $role = Role::where('id', '=', $id)->first();
-        $roleHierarchy = RoleHierarchy::where('role_id', '=', $id)->first();
-        $menuRole = Menurole::where('role_name', '=', $role->name)->first();
-        if(!empty($menuRole)){
-            $request->session()->flash('message', "Can't delete. Role has assigned one or more menu elements.");
-            $request->session()->flash('back', 'roles.index');
-            return view('dashboard.shared.universal-info');
-        }else{
-            $role->delete();
-            $roleHierarchy->delete();
-            $request->session()->flash('message', "Successfully deleted role");
-            $request->session()->flash('back', 'roles.index');
-            return view('dashboard.shared.universal-info');
+        $role = Role::where('id', '=', $id)->firstOrFail();
+
+        // The app's pages and permissions are built on these roles.
+        if (in_array($role->name, ['user', 'admin', 'super_admin'])) {
+            return redirect()->route('roles.index')->with('error', "The {$role->name} role is built in and can't be deleted.");
         }
+        if ($role->users()->exists()) {
+            return redirect()->route('roles.index')->with('error', "Can't delete the {$role->name} role while users still have it.");
+        }
+
+        RoleHierarchy::where('role_id', '=', $id)->delete();
+        $role->delete();
+
+        return redirect()->route('roles.index')->with('message', 'Successfully deleted role');
     }
 }

@@ -10,7 +10,7 @@
 @section('page-header')
     <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-3xl font-bold text-gray-900">Menu Roles</h1>
+            <h1 class="text-3xl font-bold text-gray-900">Roles</h1>
             <p class="mt-1 text-sm text-gray-500">Manage user roles and permissions hierarchy</p>
         </div>
         <div>

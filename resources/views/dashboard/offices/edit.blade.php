@@ -1,96 +1,93 @@
-@extends('dashboard.base')
+@extends('layouts.modern')
+
+@section('title', 'Edit Expense Class')
+
+@section('breadcrumbs')
+    <li><a href="{{ route('dashboard.index') }}">Home</a></li>
+    <li><a href="{{ route('office.expense_classes') }}">Expense Classes</a></li>
+    <li class="text-gray-500">Edit</li>
+@endsection
+
+@section('page-header')
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Edit Expense Class</h1>
+            <p class="mt-1 text-sm text-gray-500">Update the expense class details</p>
+        </div>
+        <a href="{{ route('office.expense_classes') }}" class="btn-outline">
+            <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+            Back to Expense Classes
+        </a>
+    </div>
+@endsection
 
 @section('content')
+    <div class="card">
+        <form action="{{ route('office.update', ['id' => $expense_class->id]) }}" method="post" class="space-y-6">
+            @csrf
 
-        <div class="container-fluid">
-          <div class="animated fadeIn">
-            <div class="row">
-              <div class="col-sm-12 col-md-12 col-lg-8 col-xl-8">
-                <div class="card">
-                  <form class="form-horizontal" action="{{route('office.update',['id' => $expense_class->id])}}" method="post">
-                  @csrf
-                    <div class="card-header">
-                      <h5><i class="fa fa-align-justify"></i>{{ __('Edit Expense Class') }}</h5></div>
-                    <div class="card-body">
-                          <div class="form-group row">
-                            <label class="col-md-3 col-form-label" for="name">Expense Class Name</label>
-                            <div class="col-md-9">
-                              <input class="form-control" id="name" type="text" name="name" value="{{$expense_class->name}}" placeholder="Enter name.." autocomplete="email"><span class="help-block">Please enter office name</span>
-                            </div>
-                          </div>
-                          
-                          <div class="form-group row">
-                            <label class="col-md-3 col-form-label" for="category">Select Office</label>
-                            <div class="col-md-9">
-                            <select name="office_category_id" id="category" class="form-control js-searchable">
-                              <option value="">-----------</option>
-                              @foreach($categories as $category)
-                              <option {{$expense_class->category->parent_id == $category->id ? 'selected' : ''}} value="{{$category->id}}">{{$category->name}}</option>
-                              @endforeach
-                            </select>  
-                            <span class="help-block">Please select office</span>
-                            </div>
-                          </div>
+            <div class="card-body space-y-4">
+                <x-input-group label="Expense Class Name" for="name" required>
+                    <input type="text" class="form-input" id="name" name="name" placeholder="Enter expense class name..." required value="{{ old('name', $expense_class->name) }}" />
+                    <x-slot name="help">Please enter expense class name</x-slot>
+                </x-input-group>
 
-                          <div class="form-group row">
-                            <label class="col-md-3 col-form-label" for="object_of_expenditures">Office group</label>
-                            <div class="col-md-9">
-                            <select name="object_of_expenditures" id="object_of_expenditures" class="form-control js-searchable">
-                              @foreach($object_expenditures as $object_expenditure)
-                                <option {{$expense_class->category->id == $object_expenditure->id ? 'selected' : ''}} value="{{$object_expenditure->id}}">{{$object_expenditure->name}}</option>
-                              @endforeach
-                            </select>  
-                            <span class="help-block">Please select Object of Expenditures</span>
-                            </div>
-                          </div>
-
-                          <div class="form-group row">
-                            <label class="col-md-3 col-form-label" for="name">Tag</label>
-                            <div class="col-md-9">
-                              <input class="form-control" id="description" type="text" name="description" placeholder="Enter tag.." value="{{$expense_class->description}}">
-                            </div>
-                          </div>
-                        
-                    </div>
-                    <div class="card-footer">
-                      <button class="btn btn-primary" type="submit">Save</button>
-                      <a class="btn btn-danger" href="{{route('office.expense_classes')}}"> Cancel</a>
-                    </div>
-                    </form>
+                <div>
+                    <label for="category" class="form-label">Office Group</label>
+                    <select name="office_category_id" id="category" class="form-input js-searchable">
+                        <option value="">Select Office Group</option>
+                        @foreach($categories as $category)
+                            <option value="{{ $category->id }}" {{ optional($expense_class->category)->parent_id == $category->id ? 'selected' : '' }}>{{ $category->name }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500">Please select office group</p>
                 </div>
-              </div>
+
+                <div>
+                    <label for="object_of_expenditures" class="form-label">Object of Expenditures</label>
+                    <select name="object_of_expenditures" id="object_of_expenditures" class="form-input js-searchable" required>
+                        <option value="">Select Object of Expenditures</option>
+                        @foreach($object_expenditures as $object_expenditure)
+                            <option value="{{ $object_expenditure->id }}" {{ optional($expense_class->category)->id == $object_expenditure->id ? 'selected' : '' }}>{{ $object_expenditure->name }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500">Please select object of expenditures</p>
+                </div>
+
+                <x-input-group label="Tag" for="description">
+                    <input type="text" class="form-input" id="description" name="description" placeholder="Enter tag..." value="{{ old('description', $expense_class->description) }}" />
+                    <x-slot name="help">Optional tag for this expense class</x-slot>
+                </x-input-group>
             </div>
-          </div>
-        </div>
 
+            <div class="card-footer flex justify-end gap-3">
+                <a href="{{ route('office.expense_classes') }}" class="btn-outline">Cancel</a>
+                <button type="submit" class="btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
 @endsection
 
-
-@section('javascript')
-<script src="{{ asset('js/typeahead.js') }}"></script>
-<script>
-  var url = "{{url('offices/expense_classes/load_ooes/')}}/";
-  $(document).ready(function(){
-    $('#category').change(function(){
-      var id = $(this).val();
-      $.ajax({
-        url: url + id,
-        method: "GET",
-        success: function(data){
-          $("select[name=object_of_expenditures]").html(data);
-        }
-      });
-    });
-
-    var path = "{{ route('office.load_tags') }}";
-    $('input#description').typeahead({
-        source:  function (query, process) {
-        return $.get(path, { query: query }, function (data) {
-                return process(data);
+@section('scripts')
+    <script>
+        var url = "{{ url('offices/expense_classes/load_ooes/') }}/";
+        $(document).ready(function(){
+            $('#category').change(function(){
+                var id = $(this).val();
+                var $objects = $("select[name=object_of_expenditures]");
+                if (id) {
+                    $.ajax({
+                        url: url + id,
+                        method: "GET",
+                        success: function(data){
+                            $objects.html('<option value="">Select Object of Expenditures</option>' + data);
+                        }
+                    });
+                } else {
+                    $objects.html('<option value="">Select Object of Expenditures</option>');
+                }
             });
-        }
-    });
-  })
-</script>
+        });
+    </script>
+    @include('components.tag-suggestions', ['input' => 'description'])
 @endsection
-
