@@ -91,4 +91,20 @@ class PagesRenderTest extends BulkAppropriationTestCase
             ->assertSee('Page not found')
             ->assertSee('/build/assets/', false);
     }
+
+    public function test_admins_can_open_users_page_whatever_their_old_menu_roles()
+    {
+        foreach (['admin', 'super_admin'] as $role) {
+            $user = User::factory()->create(['menuroles' => 'user']);
+            $user->assignRole(Role::firstOrCreate(['name' => $role]));
+            $this->actingAs($user)->get(route('users.index'))->assertOk();
+        }
+    }
+
+    public function test_plain_users_cannot_open_users_page()
+    {
+        $user = User::factory()->create(['menuroles' => 'user,admin']);
+        $user->assignRole('user');
+        $this->actingAs($user)->get(route('users.index'))->assertForbidden();
+    }
 }

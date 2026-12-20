@@ -15,9 +15,9 @@ class Admin
      */
     public function handle($request, Closure $next)
     {
-        $roles = explode(',', $request->user()->menuroles);
-        if ( ! in_array('admin', $roles) ) {
-            return abort( 401 );
+        // Use the real (spatie) roles; the old menuroles column belonged to the removed menu module.
+        if (!$request->user() || !$request->user()->hasAnyRole(['admin', 'super_admin'])) {
+            abort(403);
         }
         return $next($request);
     }
