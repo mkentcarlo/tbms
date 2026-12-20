@@ -23,11 +23,17 @@
         }
 
         $box.on('click', 'button[data-percent]', function () {
+            if (appropriation() <= 0) {
+                updatePercentButtons();
+                return;
+            }
             var amount = Math.round(appropriation() * parseInt($(this).data('percent'), 10)) / 100;
             $('#amount').val(amount.toFixed(2)).trigger('keyup').trigger('change');
         });
 
         $('#office_id, #month').on('change', updatePercentButtons);
+        // The page reloads the expense class list without a change event when the group or office changes.
+        $(document).on('ajaxComplete', updatePercentButtons);
 
         // Appropriations are per year: reload the expense classes for the new year, keeping the choice.
         $('#year').on('change', function () {

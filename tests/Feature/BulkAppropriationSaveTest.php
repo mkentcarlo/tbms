@@ -19,7 +19,7 @@ class BulkAppropriationSaveTest extends BulkAppropriationTestCase
 
         $res = AppropriationUpload::apply(2026, [$one->id => 50000.0, $two->id => 0.0, $new->id => 20000.0]);
 
-        $this->assertSame(['changed' => 2, 'new' => 1], $res);
+        $this->assertSame(['changed' => 2, 'new' => 1, 'skipped' => []], $res);
         $this->assertEquals(50000, $one->getAppropriation(2026));
         $this->assertEquals(50000, Allotment::where(['office_id' => $one->id, 'year' => 2026, 'month' => 0])->sole()->transaction->amount);
         $this->assertSame(1, Allotment::where(['office_id' => $two->id, 'year' => 2026, 'month' => 0])->count());
@@ -54,9 +54,10 @@ class BulkAppropriationSaveTest extends BulkAppropriationTestCase
     {
         $o = $this->makeExpenseClass('G', 'O', 'Supplies'); $this->makeAppropriation($o, 2026, 45000);
         $parsed = AppropriationUpload::parse([['Year', 2026], [], AppropriationSheetExport::HEADER, [$o->id, 'G', 'O', 'Supplies', 50000]]);
+        $parsed['token'] = 'upload-token';
 
         $this->actingAsAdmin()->withSession(['bulk_appropriation' => $parsed])
-            ->post(route('bulk_appropriation.save'))
+            ->post(route('bulk_appropriation.save'), ['token' => 'upload-token'])
             ->assertRedirect(route('allotment.index'))
             ->assertSessionHas('message', 'Appropriations saved: 1 changed, 0 new.')
             ->assertSessionMissing('bulk_appropriation');

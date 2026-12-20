@@ -76,6 +76,7 @@
             @if(Route::has('bulk_appropriation.save'))
                 <form action="{{ route('bulk_appropriation.save') }}" method="POST" onsubmit="this.querySelector('button').disabled = true">
                     @csrf
+                    <input type="hidden" name="token" value="{{ $r['token'] ?? '' }}">
                     <button type="submit" class="btn-primary disabled:opacity-50 disabled:cursor-not-allowed" id="save-changes"{{ $hasChanges ? '' : ' disabled' }}>Save changes</button>
                 </form>
             @else

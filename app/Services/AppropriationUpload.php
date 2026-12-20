@@ -98,19 +98,43 @@ class AppropriationUpload
     public const REMARK = 'Bulk appropriation upload';
 
     /**
+     * What each changed/new row looked like when it was reviewed: office_id => ['from' => ?float, 'label' => string].
+     */
+    public static function expectedFrom(array $parsed): array
+    {
+        $expected = [];
+        foreach (array_merge($parsed['changed'], $parsed['new']) as $entry) {
+            $expected[$entry['office_id']] = ['from' => $entry['from'], 'label' => $entry['label']];
+        }
+        return $expected;
+    }
+
+    /**
      * Replace each expense class's appropriation (month 0) for the year with the target amount.
+     * With $expected, a row whose appropriation changed since it was reviewed is skipped, not overwritten.
      *
      * @param  array<int, float>  $targets  office_id => amount
-     * @return array{changed: int, new: int}
+     * @param  array<int, array{from: ?float, label: string}>|null  $expected  from expectedFrom()
+     * @return array{changed: int, new: int, skipped: string[]}
      */
-    public static function apply(int $year, array $targets): array
+    public static function apply(int $year, array $targets, ?array $expected = null): array
     {
-        $counts = ['changed' => 0, 'new' => 0];
+        $counts = ['changed' => 0, 'new' => 0, 'skipped' => []];
 
-        DB::transaction(function () use ($year, $targets, &$counts) {
+        DB::transaction(function () use ($year, $targets, $expected, &$counts) {
             foreach ($targets as $officeId => $amount) {
                 $rows = Allotment::with('transaction')->where('office_id', $officeId)
-                    ->where('year', $year)->where('month', 0)->orderBy('id')->get();
+                    ->where('year', $year)->where('month', 0)->orderBy('id')->lockForUpdate()->get();
+
+                if ($expected !== null && isset($expected[$officeId])) {
+                    $from = $expected[$officeId]['from'];
+                    $now = $rows->isEmpty() ? null : round((float) $rows->sum('amount'), 2);
+                    $same = $from === null ? $now === null : ($now !== null && abs($now - $from) < 0.005);
+                    if (!$same) {
+                        $counts['skipped'][] = $expected[$officeId]['label'];
+                        continue;
+                    }
+                }
 
                 if ($rows->isNotEmpty()) {
                     $keep = $rows->shift();

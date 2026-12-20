@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Imports\RawSheetImport;
 use App\Services\AppropriationUpload;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 
 class BulkAppropriationController extends Controller
@@ -29,8 +30,12 @@ class BulkAppropriationController extends Controller
     public function upload(Request $request)
     {
         $request->validate(
-            ['sheet' => 'required|file|mimes:xlsx|max:5120'],
-            ['sheet.mimes' => 'Please upload the Excel sheet (.xlsx) you downloaded from this page.']
+            // Some spreadsheet apps save .xlsx files that are detected as plain zip files.
+            ['sheet' => 'required|file|extensions:xlsx|mimes:xlsx,zip|max:5120'],
+            [
+                'sheet.extensions' => 'Please upload the Excel sheet (.xlsx) you downloaded from this page.',
+                'sheet.mimes' => 'Please upload the Excel sheet (.xlsx) you downloaded from this page.',
+            ]
         );
 
         try {
@@ -45,6 +50,8 @@ class BulkAppropriationController extends Controller
             return redirect()->route('bulk_appropriation.index')->with('error', $result['error']);
         }
 
+        // Identifies this upload, so Save in an older tab cannot save a newer upload.
+        $result['token'] = Str::random(32);
         session([self::SESSION_KEY => $result]);
         return redirect()->route('bulk_appropriation.review');
     }
@@ -58,17 +65,26 @@ class BulkAppropriationController extends Controller
         return view('dashboard.allotments.bulk_review', ['r' => $result]);
     }
 
-    public function save()
+    public function save(Request $request)
     {
         $result = session(self::SESSION_KEY);
         if (!$result || empty($result['targets'])) {
             return redirect()->route('bulk_appropriation.index')->with('error', 'Nothing to save. Please upload the sheet again.');
         }
+        if (empty($result['token']) || !hash_equals($result['token'], (string) $request->input('token'))) {
+            return redirect()->route('bulk_appropriation.index')
+                ->with('error', 'A different sheet was uploaded after this one (maybe in another tab). Nothing was saved. Please upload the sheet again.');
+        }
 
         session()->forget(self::SESSION_KEY);
-        $counts = AppropriationUpload::apply((int) $result['year'], $result['targets']);
+        $counts = AppropriationUpload::apply((int) $result['year'], $result['targets'], AppropriationUpload::expectedFrom($result));
 
-        return redirect()->route('allotment.index')
-            ->with('message', "Appropriations saved: {$counts['changed']} changed, {$counts['new']} new.");
+        $message = "Appropriations saved: {$counts['changed']} changed, {$counts['new']} new.";
+        if ($counts['skipped']) {
+            $message .= ' Not saved because they were changed by someone else after your upload: '
+                . e(implode(', ', $counts['skipped'])) . '. Please download a new sheet to update them.';
+        }
+
+        return redirect()->route('allotment.index')->with('message', $message);
     }
 }
