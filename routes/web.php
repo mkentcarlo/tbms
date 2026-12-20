@@ -160,6 +160,8 @@ Route::group(['middleware' => ['get.menu']], function () {
         Route::get('allotments/edit/{id}',        'admin\AllotmentController@edit')->name('allotment.edit');
         Route::get('allotments/delete/{id}',        'admin\AllotmentController@delete')->name('allotment.delete');
         Route::post('allotments/update/{id}',        'admin\AllotmentController@update')->name('allotment.update');
+        Route::get('allotments/bulk', 'admin\BulkAppropriationController@index')->name('bulk_appropriation.index');
+        Route::get('allotments/bulk/download', 'admin\BulkAppropriationController@download')->name('bulk_appropriation.download');
 
         // Reports
         Route::get('reports', 'admin\ReportsController@index')->name('reports.index');
