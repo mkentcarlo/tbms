@@ -80,7 +80,7 @@
                         url: url + id,
                         method: "GET",
                         success: function(data){
-                            $objects.html('<option value="">Select Object of Expenditures</option>' + data);
+                            $objects.html(data); // the list already starts with a blank choice
                         }
                     });
                 } else {

@@ -14,6 +14,9 @@ return new class extends Migration
     {
         // Ensure super_admin role exists
         $role = Role::firstOrCreate(['name' => 'super_admin']);
+        // A brand-new database has no roles yet, so create the other built-in ones too.
+        Role::firstOrCreate(['name' => 'admin']);
+        Role::firstOrCreate(['name' => 'user']);
         
         // Check if superadmin user already exists
         $user = User::where('email', 'superadmin@admin.com')->first();

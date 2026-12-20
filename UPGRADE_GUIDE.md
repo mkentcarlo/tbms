@@ -123,7 +123,6 @@ Check your `.env` file for any deprecated variables. Laravel 11 may have changed
 
 ## 📝 Additional Notes
 
-- The old `webpack.mix.js` file is still present but can be removed after confirming Vite works
 - CoreUI assets in `public/` can be removed after full migration
 - The `build/` directory contains old CoreUI build scripts that can be removed
 

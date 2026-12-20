@@ -131,4 +131,20 @@ class PagesRenderTest extends BulkAppropriationTestCase
         $this->put(route('roles.update', $clerk->id), ['id' => $clerk->id, 'name' => 'admin'])->assertSessionHasErrors('name');
         $this->assertSame('clerk', $clerk->fresh()->name);
     }
+
+    public function test_profile_shows_real_role_names()
+    {
+        $user = User::factory()->create(['menuroles' => 'user']);
+        $user->assignRole(Role::firstOrCreate(['name' => 'super_admin']));
+        $html = $this->actingAs($user)->get(route('profile.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#>Role</p>\s*<p[^>]*>Super Admin</p>#', $html);
+    }
+
+    public function test_expense_class_edit_does_not_add_a_second_blank_option()
+    {
+        $this->actingAsSuperAdmin();
+        $class = $this->makeExpenseClass('Group A', 'Office B', 'Class C');
+        $this->get(route('office.edit', $class->id))->assertOk()
+            ->assertDontSee('<option value="">Select Object of Expenditures</option>\' + data', false);
+    }
 }

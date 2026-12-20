@@ -213,7 +213,7 @@
                             </div>
                             <div>
                                 <p class="text-sm font-medium text-gray-500">Role</p>
-                                <p class="text-lg font-semibold text-gray-900">{{ ucfirst($user->menuroles ?? 'User') }}</p>
+                                <p class="text-lg font-semibold text-gray-900">{{ $user->getRoleNames()->sortBy(fn ($r) => array_search($r, ['super_admin', 'admin', 'user']))->map(fn ($r) => ucwords(str_replace('_', ' ', $r)))->first() ?? 'User' }}</p>
                             </div>
                         </div>
                     </div>
