@@ -29,3 +29,6 @@ composer.phar
 # Windows installer build output
 /installer/Output/
 
+
+# Old Electron desktop app (removed) - ignore leftovers on existing machines
+/desktop/electron/

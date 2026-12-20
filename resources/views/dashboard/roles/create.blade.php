@@ -29,6 +29,7 @@
             <div class="card-body space-y-4">
                 <x-input-group label="Role Name" for="name" required>
                     <input type="text" class="form-input" id="name" name="name" placeholder="Enter role name..." required value="{{ old('name') }}" />
+                    @error('name')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                     <x-slot name="help">Use a short name, for example: clerk</x-slot>
                 </x-input-group>
             </div>

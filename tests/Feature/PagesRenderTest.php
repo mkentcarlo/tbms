@@ -107,4 +107,28 @@ class PagesRenderTest extends BulkAppropriationTestCase
         $user->assignRole('user');
         $this->actingAs($user)->get(route('users.index'))->assertForbidden();
     }
+
+    public function test_built_in_roles_cannot_be_renamed()
+    {
+        $this->actingAsSuperAdmin();
+        $superAdmin = Role::where('name', 'super_admin')->first();
+        $this->put(route('roles.update', $superAdmin->id), ['id' => $superAdmin->id, 'name' => 'boss'])
+            ->assertSessionHas('error');
+        $this->assertSame('super_admin', $superAdmin->fresh()->name);
+
+        $clerk = Role::create(['name' => 'clerk']);
+        $this->put(route('roles.update', $clerk->id), ['id' => $clerk->id, 'name' => 'cashier'])
+            ->assertRedirect(route('roles.edit', $clerk->id));
+        $this->assertSame('cashier', $clerk->fresh()->name);
+    }
+
+    public function test_role_names_must_be_filled_in_and_unique()
+    {
+        $this->actingAsSuperAdmin();
+        $this->post(route('roles.store'), ['name' => ''])->assertSessionHasErrors('name');
+        $this->post(route('roles.store'), ['name' => 'admin'])->assertSessionHasErrors('name');
+        $clerk = Role::create(['name' => 'clerk']);
+        $this->put(route('roles.update', $clerk->id), ['id' => $clerk->id, 'name' => 'admin'])->assertSessionHasErrors('name');
+        $this->assertSame('clerk', $clerk->fresh()->name);
+    }
 }

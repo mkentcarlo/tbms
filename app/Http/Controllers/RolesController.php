@@ -73,6 +73,7 @@ class RolesController extends Controller
      */
     public function store(Request $request)
     {
+        $request->validate(['name' => 'required|string|max:255|unique:roles,name']);
         $role = new Role();
         $role->name = $request->input('name');
         $role->save();
@@ -127,7 +128,12 @@ class RolesController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $role = Role::where('id', '=', $id)->first();
+        $role = Role::where('id', '=', $id)->firstOrFail();
+        // The app's pages check these names, so renaming one would lock people out.
+        if (in_array($role->name, ['user', 'admin', 'super_admin'], true)) {
+            return redirect()->route('roles.index')->with('error', 'Built-in roles cannot be renamed.');
+        }
+        $request->validate(['name' => 'required|string|max:255|unique:roles,name,' . $role->id]);
         $role->name = $request->input('name');
         $role->save();
         $request->session()->flash('message', 'Successfully updated role');

@@ -46,7 +46,6 @@ Source: "{#AppSource}\package-lock.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#AppSource}\vite.config.js"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#AppSource}\tailwind.config.js"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#AppSource}\postcss.config.js"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#AppSource}\webpack.mix.js"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#AppSource}\.env.xample"; DestDir: "{app}"; DestName: ".env.example"; Flags: ignoreversion
 Source: "{#AppSource}\app\*"; DestDir: "{app}\app"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#AppSource}\bootstrap\*"; DestDir: "{app}\bootstrap"; Flags: ignoreversion recursesubdirs createallsubdirs
