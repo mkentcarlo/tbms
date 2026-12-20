@@ -95,7 +95,7 @@
                                 <label for="office_id" class="form-label">Expense Class <span class="text-red-500">*</span></label>
                                 <select name="office_id" id="office_id" class="form-input js-searchable" required>
                                     @foreach($expense_classes as $expense_class)
-                                        <option value="{{ $expense_class->id }}" {{ $expense_class->id == $allotment->office_id ? 'selected' : '' }}>
+                                        <option value="{{ $expense_class->id }}" data-appropriation="{{ $appropriations[$expense_class->id] ?? 0 }}" {{ $expense_class->id == $allotment->office_id ? 'selected' : '' }}>
                                             {{ $expense_class->name }}
                                         </option>
                                     @endforeach
@@ -127,6 +127,7 @@
                                     />
                                 </div>
                                 <p class="mt-1 text-xs text-gray-500">Enter the allotment amount</p>
+                                @include('dashboard.allotments._percent_buttons')
                             </div>
 
                             <div>
@@ -219,7 +220,7 @@
                 var id = $(this).val();
                 if (id) {
                     $.ajax({
-                        url: url_expense_classes + id,
+                        url: url_expense_classes + id + "?year=" + $("#year").val(),
                         method: "GET",
                         success: function(data){
                             $("#office_id").html('<option value="">Select Expense Class</option>' + data);
@@ -231,4 +232,5 @@
             });
         });
     </script>
+    @stack('percent-scripts')
 @endsection

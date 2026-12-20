@@ -98,6 +98,7 @@
                         value="{{ old('amount') }}"
                     />
                     <x-slot name="help">Please enter amount</x-slot>
+                                    @include('dashboard.allotments._percent_buttons')
                 </x-input-group>
 
                 <div>
@@ -199,4 +200,5 @@
             });
         });
     </script>
+    @stack('percent-scripts')
 @endsection
