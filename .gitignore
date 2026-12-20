@@ -29,7 +29,3 @@ composer.phar
 # Windows installer build output
 /installer/Output/
 
-# Desktop app dependencies
-desktop/electron/node_modules/
-desktop/electron/dist/
-desktop/electron/.npm-cache/

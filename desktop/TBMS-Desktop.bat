@@ -1,17 +1,10 @@
 @echo off
 REM TBMS Desktop Launcher
-REM This script starts the server and opens the app in a desktop window
+REM This script starts the server and opens the app in the browser
 
 cd /d "%~dp0\.."
 
-REM Check if Electron app exists
-if exist "desktop\electron\dist\TBMS.exe" (
-  echo Starting TBMS Desktop...
-  start "" "desktop\electron\dist\TBMS.exe"
-  exit /b 0
-)
-
-REM Fallback: Start server and open in default browser (hidden)
+REM Start the server and open TBMS in the default browser
 set PHP_CMD=php
 if exist "php\php.exe" set PHP_CMD=php\php.exe
 
