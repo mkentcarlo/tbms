@@ -31,16 +31,16 @@ class BulkAppropriationUploadTest extends BulkAppropriationTestCase
         $zero = $this->makeExpenseClass('G', 'O', 'Repairs');  $this->makeAppropriation($zero, 2026, 7000);
 
         $r = AppropriationUpload::parse($this->sheet([
-            [$chg->id, 'G', 'O', 'Supplies', '50,000.00'],
-            [$new->id, 'G', 'O', 'Training', 20000],
-            [$same->id, 'G', 'O', 'Travel', 100000],
-            [$blank->id, 'G', 'O', 'Fuel', null],
-            [$zero->id, 'G', 'O', 'Repairs', 0],
-            [999999, 'G', 'O', 'Ghost', 10],
-            [$same->id, 'G', 'O', 'Travel', 1],
-            [$chg->id, 'G', 'O', 'Supplies', 'abc'],
+            [$chg->id, 'Supplies', '50,000.00'],
+            [$new->id, 'Training', 20000],
+            [$same->id, 'Travel', 100000],
+            [$blank->id, 'Fuel', null],
+            [$zero->id, 'Repairs', 0],
+            [999999, 'Ghost', 10],
+            [$same->id, 'Travel', 1],
+            [$chg->id, 'Supplies', 'abc'],
             [null, 'notes', null, null, null],
-            [$new->id + 1000, 'G', 'O', 'X', -5],
+            [$new->id + 1000, 'X', -5],
         ]));
 
         $this->assertSame(2026, $r['year']);
@@ -68,7 +68,7 @@ class BulkAppropriationUploadTest extends BulkAppropriationTestCase
     public function test_float_noise_is_no_change()
     {
         $o = $this->makeExpenseClass('G', 'O', 'Supplies'); $this->makeAppropriation($o, 2026, 45000);
-        $r = AppropriationUpload::parse($this->sheet([[$o->id, 'G', 'O', 'Supplies', 45000.000000001]]));
+        $r = AppropriationUpload::parse($this->sheet([[$o->id, 'Supplies', 45000.000000001]]));
         $this->assertSame(1, $r['unchanged']);
         $this->assertSame([], $r['targets']);
     }
@@ -92,7 +92,7 @@ class BulkAppropriationUploadTest extends BulkAppropriationTestCase
     {
         $o = $this->makeExpenseClass('G', 'O', 'Supplies'); $this->makeAppropriation($o, 2026, 45000);
         $this->actingAsAdmin()->withSession(['bulk_appropriation' => AppropriationUpload::parse(
-            $this->sheet([[$o->id, 'G', 'O', 'Supplies', 50000], [5555, 'G', 'O', 'X', 1]]))])
+            $this->sheet([[$o->id, 'Supplies', 50000], [5555, 'X', 1]]))])
             ->get(route('bulk_appropriation.review'))
             ->assertOk()
             ->assertSee('Supplies (O)')
@@ -125,5 +125,28 @@ class BulkAppropriationUploadTest extends BulkAppropriationTestCase
     public function test_review_without_upload_redirects()
     {
         $this->actingAsAdmin()->get(route('bulk_appropriation.review'))->assertRedirect(route('bulk_appropriation.index'));
+    }
+
+    public function test_sheet_downloaded_before_the_tree_layout_still_uploads()
+    {
+        $o = $this->makeExpenseClass('G', 'O', 'Supplies'); $this->makeAppropriation($o, 2026, 45000);
+        $r = AppropriationUpload::parse([
+            ['Year', 2026], [], ['ID', 'Office Group', 'Office', 'Expense Class', 'Appropriation'],
+            [$o->id, 'G', 'O', 'Supplies', 50000],
+        ]);
+        $this->assertSame([$o->id => 50000.0], $r['targets']);
+    }
+
+    public function test_tree_sheet_round_trip_reads_only_class_rows()
+    {
+        $a = $this->makeExpenseClass('G', 'O', 'Salaries', 'Personal Services'); $this->makeAppropriation($a, 2026, 1000);
+        $this->makeExpenseClass('G', 'O', 'Supplies', 'MOOE');
+
+        $this->actingAsAdmin()->post(route('bulk_appropriation.upload'), ['sheet' => $this->exportAsUpload(2026)])
+            ->assertRedirect(route('bulk_appropriation.review'));
+        $pending = session('bulk_appropriation');
+        $this->assertSame(2, $pending['rows_read']);
+        $this->assertSame([], $pending['problems']);
+        $this->assertSame([], $pending['targets']);
     }
 }

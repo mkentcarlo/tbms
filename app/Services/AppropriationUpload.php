@@ -27,6 +27,12 @@ class AppropriationUpload
         }
         $result['year'] = $year;
 
+        // The amount column is found by its header, so sheets from the older flat layout (amount in E) still work.
+        $amountColumn = array_search('Appropriation', array_map(fn ($h) => trim((string) $h), $rows[AppropriationSheetExport::FIRST_DATA_ROW - 2] ?? []), true);
+        if ($amountColumn === false) {
+            $amountColumn = count(AppropriationSheetExport::HEADER) - 1;
+        }
+
         $dataRows = [];
         foreach (array_slice($rows, AppropriationSheetExport::FIRST_DATA_ROW - 1) as $i => $row) {
             $rawId = $row[0] ?? null;
@@ -59,7 +65,7 @@ class AppropriationUpload
             }
             $seen[$id] = $rowNumber;
 
-            $raw = $row[4] ?? null;
+            $raw = $row[$amountColumn] ?? null;
             if ($raw === null || trim((string) $raw) === '') {
                 $result['unchanged']++;
                 continue;

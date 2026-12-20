@@ -17,7 +17,7 @@ class BulkAppropriationReviewFixesTest extends BulkAppropriationTestCase
     public function test_save_refuses_a_different_upload_than_the_one_reviewed()
     {
         $o = $this->makeExpenseClass('G', 'O', 'Supplies'); $this->makeAppropriation($o, 2026, 45000);
-        $parsed = $this->parsed([[$o->id, 'G', 'O', 'Supplies', 50000]]);
+        $parsed = $this->parsed([[$o->id, 'Supplies', 50000]]);
         $parsed['token'] = 'tab-b-token';
 
         $this->actingAsAdmin()->withSession(['bulk_appropriation' => $parsed])
@@ -30,7 +30,7 @@ class BulkAppropriationReviewFixesTest extends BulkAppropriationTestCase
     public function test_review_form_carries_the_upload_token()
     {
         $o = $this->makeExpenseClass('G', 'O', 'Supplies'); $this->makeAppropriation($o, 2026, 45000);
-        $parsed = $this->parsed([[$o->id, 'G', 'O', 'Supplies', 50000]]);
+        $parsed = $this->parsed([[$o->id, 'Supplies', 50000]]);
         $parsed['token'] = 'abc123token';
         $this->actingAsAdmin()->withSession(['bulk_appropriation' => $parsed])
             ->get(route('bulk_appropriation.review'))
@@ -43,9 +43,9 @@ class BulkAppropriationReviewFixesTest extends BulkAppropriationTestCase
         $added = $this->makeExpenseClass('G', 'O', 'Training');
         $fine = $this->makeExpenseClass('G', 'O', 'Travel');      $this->makeAppropriation($fine, 2026, 1000);
         $parsed = $this->parsed([
-            [$edited->id, 'G', 'O', 'Supplies', 50000],
-            [$added->id, 'G', 'O', 'Training', 20000],
-            [$fine->id, 'G', 'O', 'Travel', 2000],
+            [$edited->id, 'Supplies', 50000],
+            [$added->id, 'Training', 20000],
+            [$fine->id, 'Travel', 2000],
         ]);
 
         // someone else edits / adds in between
@@ -63,7 +63,7 @@ class BulkAppropriationReviewFixesTest extends BulkAppropriationTestCase
     public function test_save_reports_skipped_rows()
     {
         $o = $this->makeExpenseClass('G', 'O', 'Supplies'); $this->makeAppropriation($o, 2026, 45000);
-        $parsed = $this->parsed([[$o->id, 'G', 'O', 'Supplies', 50000]]);
+        $parsed = $this->parsed([[$o->id, 'Supplies', 50000]]);
         $parsed['token'] = 't';
         Allotment::where(['office_id' => $o->id, 'month' => 0])->update(['amount' => 60000]);
 

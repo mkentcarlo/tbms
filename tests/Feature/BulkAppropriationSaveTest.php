@@ -43,7 +43,7 @@ class BulkAppropriationSaveTest extends BulkAppropriationTestCase
     public function test_review_enables_save_when_there_are_changes()
     {
         $o = $this->makeExpenseClass('G', 'O', 'Supplies'); $this->makeAppropriation($o, 2026, 45000);
-        $parsed = AppropriationUpload::parse([['Year', 2026], [], AppropriationSheetExport::HEADER, [$o->id, 'G', 'O', 'Supplies', 50000]]);
+        $parsed = AppropriationUpload::parse([['Year', 2026], [], AppropriationSheetExport::HEADER, [$o->id, 'Supplies', 50000]]);
         $this->actingAsAdmin()->withSession(['bulk_appropriation' => $parsed])
             ->get(route('bulk_appropriation.review'))
             ->assertSee('id="save-changes"', false)
@@ -53,7 +53,7 @@ class BulkAppropriationSaveTest extends BulkAppropriationTestCase
     public function test_save_applies_pending_upload_and_clears_session()
     {
         $o = $this->makeExpenseClass('G', 'O', 'Supplies'); $this->makeAppropriation($o, 2026, 45000);
-        $parsed = AppropriationUpload::parse([['Year', 2026], [], AppropriationSheetExport::HEADER, [$o->id, 'G', 'O', 'Supplies', 50000]]);
+        $parsed = AppropriationUpload::parse([['Year', 2026], [], AppropriationSheetExport::HEADER, [$o->id, 'Supplies', 50000]]);
         $parsed['token'] = 'upload-token';
 
         $this->actingAsAdmin()->withSession(['bulk_appropriation' => $parsed])
