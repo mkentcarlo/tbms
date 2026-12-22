@@ -127,7 +127,7 @@ class OfficesController extends Controller
     {
         $expense_class = Office::find($id);
         $categories = OfficeCategory::where('parent_id', 0)->get();
-        $object_expenditures = OfficeCategory::where('parent_id', $expense_class->category->parent_id)->get();
+        $object_expenditures = $expense_class->category ? OfficeCategory::where('parent_id', $expense_class->category->parent_id)->get() : collect();
         return view('dashboard.offices.edit',['expense_class' => $expense_class, 'categories' => $categories, 'object_expenditures' => $object_expenditures]);
     }
 

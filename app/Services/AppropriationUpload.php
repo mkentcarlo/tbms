@@ -44,7 +44,7 @@ class AppropriationUpload
         $result['rows_read'] = count($dataRows);
 
         $ids = array_filter(array_map(fn ($row) => self::wholeNumber($row[0]), $dataRows));
-        $offices = Office::with('category')->whereIn('id', $ids)->get()->keyBy('id');
+        $offices = Office::with('category.parent')->whereIn('id', $ids)->get()->keyBy('id');
         $totals = Allotment::where('year', $year)->where('month', 0)->whereIn('office_id', $ids)
             ->groupBy('office_id')->selectRaw('office_id, SUM(amount) as total')->pluck('total', 'office_id');
 
@@ -90,7 +90,7 @@ class AppropriationUpload
             $office = $offices[$id];
             $entry = [
                 'office_id' => $id,
-                'label' => $office->name . ' (' . optional($office->category)->name . ')',
+                'label' => $office->getDescription(),
                 'from' => $from,
                 'to' => $to,
             ];
@@ -158,9 +158,27 @@ class AppropriationUpload
                 if ($rows->count() > 1) {
                     // Annual budget + supplemental records: keep them all and record only the difference.
                     $difference = round($amount - (float) $rows->sum('amount'), 2);
-                    if (abs($difference) >= 0.005) {
+                    if (abs($difference) < 0.005) {
+                        continue;
+                    }
+                    $counts['changed']++;
+                    // Adjust the difference record from an earlier upload rather than adding another one.
+                    $earlier = $rows->last(fn ($row) => $row->remarks === self::REMARK);
+                    if (!$earlier) {
                         self::addRow($year, $officeId, $difference);
-                        $counts['changed']++;
+                        continue;
+                    }
+                    $earlier->amount = round((float) $earlier->amount + $difference, 2);
+                    if (abs($earlier->amount) < 0.005 && $rows->count() > 2) {
+                        // Back to the annual budget + supplemental records alone.
+                        optional($earlier->transaction)->delete();
+                        $earlier->delete();
+                        continue;
+                    }
+                    $earlier->save();
+                    if ($earlier->transaction) {
+                        $earlier->transaction->amount = $earlier->amount;
+                        $earlier->transaction->save();
                     }
                     continue;
                 }

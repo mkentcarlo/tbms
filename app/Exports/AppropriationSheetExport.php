@@ -11,6 +11,7 @@ use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Protection;
 
 /**
  * Sheet for bulk appropriation entry, laid out as a tree in the same order as the Reports page:
@@ -70,7 +71,7 @@ class AppropriationSheetExport implements FromArray, WithColumnFormatting, WithC
 
         return array_merge([
             ['Year', $this->year],
-            ['Only change the yellow Appropriation cells. Do not change the Year or the ID column. Leave an amount blank to keep it as it is.'],
+            ['Type amounts only in the yellow Appropriation cells (the rest is locked). Leave an amount blank to keep it as it is.'],
             self::HEADER,
         ], $rows);
     }
@@ -103,7 +104,13 @@ class AppropriationSheetExport implements FromArray, WithColumnFormatting, WithC
         // Expense classes not under a group > office pair still need to be editable.
         $loose = Office::orderBy('id')->whereNotIn('office_category_id', $officeIds)->get();
         if ($loose->isNotEmpty()) {
-            $tree[] = ['name' => 'No Office Group', 'offices' => [['name' => 'No Office', 'types' => $this->byType($loose)]]];
+            $offices = [];
+            foreach ($loose->groupBy(fn ($class) => $categories->firstWhere('id', $class->office_category_id)->name ?? 'No Office') as $name => $classes) {
+                $offices[] = ['name' => (string) $name, 'types' => $this->byType($classes)];
+            }
+            // Real office names first (creation order), 'No Office' last.
+            usort($offices, fn ($a, $b) => ($a['name'] === 'No Office') <=> ($b['name'] === 'No Office'));
+            $tree[] = ['name' => 'No Office Group', 'offices' => $offices];
         }
 
         return $tree;
@@ -145,6 +152,12 @@ class AppropriationSheetExport implements FromArray, WithColumnFormatting, WithC
                 $sheet->getStyle('A3:C3')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('DBEAFE');
                 $sheet->freezePane('A' . self::FIRST_DATA_ROW);
 
+                // Only the class amounts can be typed into; headings, totals, IDs and names are locked.
+                // (Review > Unprotect Sheet in Excel lifts this; there is no password.)
+                $sheet->getProtection()->setSheet(true);
+                $sheet->getProtection()->setFormatColumns(false);
+                $sheet->getProtection()->setFormatRows(false);
+
                 foreach ($this->levels as $row => $level) {
                     $sheet->getStyle("B$row")->getAlignment()->setIndent($level * 2);
                     if ($level < 3) {
@@ -155,6 +168,7 @@ class AppropriationSheetExport implements FromArray, WithColumnFormatting, WithC
                     } else {
                         $sheet->getStyle("A$row")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F3F4F6');
                         $sheet->getStyle("C$row")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('FEF9C3');
+                        $sheet->getStyle("C$row")->getProtection()->setLocked(Protection::PROTECTION_UNPROTECTED);
                     }
                 }
             },

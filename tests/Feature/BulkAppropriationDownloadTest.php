@@ -48,15 +48,33 @@ class BulkAppropriationDownloadTest extends BulkAppropriationTestCase
         $this->assertSame(['G', 'O', 'Personal Services', 'Salaries', 'Financial Assistance', 'Aid', 'Other', 'Misc'], $labels);
     }
 
-    public function test_class_without_office_group_is_listed_last()
+    public function test_classes_outside_a_group_keep_their_office_name()
     {
         $this->makeExpenseClass('G', 'O', 'Salaries', 'Personal Services');
+        $group = \App\Models\OfficeCategory::where('name', 'G')->first();
+        $direct = \App\Models\Office::forceCreate(['office_category_id' => $group->id, 'name' => 'Under Group', 'description' => 'MOOE']);
         $loose = \App\Models\Office::forceCreate(['office_category_id' => 0, 'name' => 'Loose', 'description' => 'MOOE']);
 
         $rows = array_slice((new AppropriationSheetExport(2026))->array(), 3);
+        $tail = array_column(array_slice($rows, array_search('No Office Group', array_column($rows, 1))), 1);
 
-        $this->assertSame(['No Office Group', 'No Office', 'MOOE'], array_column(array_slice($rows, -4, 3), 1));
+        $this->assertSame(['No Office Group', 'G', 'MOOE', 'Under Group', 'No Office', 'MOOE', 'Loose'], $tail);
         $this->assertEquals([$loose->id, 'Loose', null], end($rows));
+    }
+
+    public function test_only_class_amounts_can_be_edited_in_the_file()
+    {
+        $a = $this->makeExpenseClass('G', 'O', 'Salaries', 'Personal Services');
+        $path = tempnam(sys_get_temp_dir(), 'appr') . '.xlsx';
+        file_put_contents($path, \Maatwebsite\Excel\Facades\Excel::raw(new AppropriationSheetExport(2026), \Maatwebsite\Excel\Excel::XLSX));
+        $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path)->getActiveSheet();
+        $unprotected = \PhpOffice\PhpSpreadsheet\Style\Protection::PROTECTION_UNPROTECTED;
+
+        $this->assertTrue($sheet->getProtection()->getSheet());
+        $this->assertSame($unprotected, $sheet->getStyle('C7')->getProtection()->getLocked());     // Salaries amount
+        $this->assertNotSame($unprotected, $sheet->getStyle('C4')->getProtection()->getLocked());  // group total
+        $this->assertNotSame($unprotected, $sheet->getStyle('A7')->getProtection()->getLocked());  // ID
+        $this->assertEquals($a->id, $sheet->getCell('A7')->getValue());
     }
 
     public function test_heading_totals_add_up_in_the_downloaded_file()

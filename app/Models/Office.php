@@ -64,8 +64,23 @@ class Office extends Model
         return $this->where('description', $this->description)->where('office_category_id', $category_id)->get();
     }
 
+    /**
+     * Group, office and class names. Classes that are not under a group > office pair get
+     * 'No Office Group' (and 'No Office' when their office is missing) instead of an error.
+     *
+     * @return array{0: string, 1: string, 2: string}
+     */
+    public function pathNames(): array
+    {
+        $category = $this->category;
+        if ($category && $category->parent_id && $category->parent) {
+            return [$category->parent->name, $category->name, $this->name];
+        }
+        return ['No Office Group', $category ? $category->name : 'No Office', $this->name];
+    }
+
     public function getDescription(){
-        return $this->category->parent->name. " > ".$this->category->name." > ".$this->name;
+        return implode(' > ', $this->pathNames());
     }
 
 }

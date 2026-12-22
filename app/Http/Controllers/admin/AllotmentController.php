@@ -127,8 +127,11 @@ class AllotmentController extends Controller
     {
         $allotment = Allotment::find($id);
         $categories = OfficeCategory::where('parent_id', 0)->get();
-        $object_expenditures = OfficeCategory::where('parent_id', $allotment->expense_class->category->parent_id)->get();
-        $expense_classes = Office::where('office_category_id', $allotment->expense_class->category->id)->get();
+        $category = optional($allotment->expense_class)->category;
+        $object_expenditures = $category ? OfficeCategory::where('parent_id', $category->parent_id)->get() : collect();
+        $expense_classes = $category
+            ? Office::where('office_category_id', $category->id)->get()
+            : Office::whereKey($allotment->office_id)->get();
         $appropriations = $expense_classes->mapWithKeys(fn ($expense_class) => [$expense_class->id => $expense_class->getAppropriation($allotment->year)]);
         return view('dashboard.allotments.edit',['allotment' => $allotment, 'categories' => $categories, 'expense_classes' => $expense_classes, 'object_expenditures' => $object_expenditures, 'appropriations' => $appropriations]);
     }

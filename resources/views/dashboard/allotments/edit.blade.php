@@ -71,7 +71,7 @@
                                 <select name="office_category_id" id="category" class="form-input js-searchable">
                                     <option value="">Select Office Group</option>
                                     @foreach($categories as $category)
-                                        <option value="{{ $category->id }}" {{ $category->id == $allotment->expense_class->category->parent->id ? 'selected' : '' }}>
+                                        <option value="{{ $category->id }}" {{ $category->id == optional(optional($allotment->expense_class)->category)->parent_id ? 'selected' : '' }}>
                                             {{ $category->name }}
                                         </option>
                                     @endforeach
@@ -83,7 +83,7 @@
                                 <label for="object_of_expenditures" class="form-label">Office <span class="text-red-500">*</span></label>
                                 <select name="object_of_expenditures" id="object_of_expenditures" class="form-input js-searchable">
                                     @foreach($object_expenditures as $object_expenditure)
-                                        <option value="{{ $object_expenditure->id }}" {{ $object_expenditure->id == $allotment->expense_class->category->id ? 'selected' : '' }}>
+                                        <option value="{{ $object_expenditure->id }}" {{ $object_expenditure->id == optional(optional($allotment->expense_class)->category)->id ? 'selected' : '' }}>
                                             {{ $object_expenditure->name }}
                                         </option>
                                     @endforeach

@@ -147,4 +147,15 @@ class PagesRenderTest extends BulkAppropriationTestCase
         $this->get(route('office.edit', $class->id))->assertOk()
             ->assertDontSee('<option value="">Select Object of Expenditures</option>\' + data', false);
     }
+
+    public function test_classes_without_an_office_can_still_be_opened()
+    {
+        $this->actingAsSuperAdmin();
+        $loose = \App\Models\Office::forceCreate(['office_category_id' => 0, 'name' => 'Loose', 'description' => 'MOOE']);
+        $allotment = $this->makeAppropriation($loose, 2026, 100);
+
+        $this->get(route('allotment.edit', $allotment->id))->assertOk();
+        $this->get(route('office.edit', $loose->id))->assertOk();
+        $this->assertSame('No Office Group > No Office > Loose', $loose->getDescription());
+    }
 }

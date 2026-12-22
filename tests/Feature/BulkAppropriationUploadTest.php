@@ -47,10 +47,10 @@ class BulkAppropriationUploadTest extends BulkAppropriationTestCase
         $this->assertNull($r['error']);
         $this->assertSame(9, $r['rows_read']);
         $this->assertEquals([
-            ['office_id' => $chg->id, 'label' => 'Supplies (O)', 'from' => 45000.0, 'to' => 50000.0],
-            ['office_id' => $zero->id, 'label' => 'Repairs (O)', 'from' => 7000.0, 'to' => 0.0],
+            ['office_id' => $chg->id, 'label' => 'G > O > Supplies', 'from' => 45000.0, 'to' => 50000.0],
+            ['office_id' => $zero->id, 'label' => 'G > O > Repairs', 'from' => 7000.0, 'to' => 0.0],
         ], $r['changed']);
-        $this->assertEquals([['office_id' => $new->id, 'label' => 'Training (O)', 'from' => null, 'to' => 20000.0]], $r['new']);
+        $this->assertEquals([['office_id' => $new->id, 'label' => 'G > O > Training', 'from' => null, 'to' => 20000.0]], $r['new']);
         $this->assertSame(2, $r['unchanged']);
         $this->assertSame([9, 10, 11, 13], array_column($r['problems'], 'row'));
         $this->assertStringContainsString('more than once', $r['problems'][2]['message']);
@@ -95,7 +95,7 @@ class BulkAppropriationUploadTest extends BulkAppropriationTestCase
             $this->sheet([[$o->id, 'Supplies', 50000], [5555, 'X', 1]]))])
             ->get(route('bulk_appropriation.review'))
             ->assertOk()
-            ->assertSee('Supplies (O)')
+            ->assertSee('G > O > Supplies')
             ->assertSee('45,000.00')
             ->assertSee('50,000.00')
             ->assertSee('Row 5');
@@ -148,5 +148,20 @@ class BulkAppropriationUploadTest extends BulkAppropriationTestCase
         $this->assertSame(2, $pending['rows_read']);
         $this->assertSame([], $pending['problems']);
         $this->assertSame([], $pending['targets']);
+    }
+
+    public function test_review_labels_tell_apart_same_office_names_in_different_groups()
+    {
+        $a = $this->makeExpenseClass('General Public Services', "Mayor's Office", 'Salaries');
+        $b = $this->makeExpenseClass('Special Education Fund', "Mayor's Office", 'Salaries');
+        $loose = \App\Models\Office::forceCreate(['office_category_id' => 0, 'name' => 'Loose', 'description' => '']);
+
+        $r = AppropriationUpload::parse($this->sheet([[$a->id, 'Salaries', 1], [$b->id, 'Salaries', 2], [$loose->id, 'Loose', 3]]));
+
+        $this->assertSame([
+            "General Public Services > Mayor's Office > Salaries",
+            "Special Education Fund > Mayor's Office > Salaries",
+            'No Office Group > No Office > Loose',
+        ], array_column($r['new'], 'label'));
     }
 }

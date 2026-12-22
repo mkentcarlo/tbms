@@ -120,4 +120,26 @@ class BulkAppropriationSaveTest extends BulkAppropriationTestCase
         AppropriationUpload::apply(2026, [$o->id => 1500.0]);
         $this->assertSame(2, Allotment::where(['office_id' => $o->id, 'month' => 0])->count());
     }
+
+    public function test_later_uploads_adjust_the_same_difference_record()
+    {
+        $o = $this->makeExpenseClass('G', 'O', 'Supplies');
+        $this->makeAppropriation($o, 2026, 1000);
+        $this->makeAppropriation($o, 2026, 500);
+        $bulk = fn () => Allotment::with('transaction')->where(['office_id' => $o->id, 'month' => 0, 'remarks' => 'Bulk appropriation upload'])->get();
+
+        AppropriationUpload::apply(2026, [$o->id => 2000.0]);
+        AppropriationUpload::apply(2026, [$o->id => 2500.0]);
+
+        $this->assertCount(1, $bulk());
+        $this->assertEquals(1000, $bulk()->first()->amount);
+        $this->assertEquals(1000, $bulk()->first()->transaction->amount);
+        $this->assertEquals(2500, $o->getAppropriation(2026));
+
+        AppropriationUpload::apply(2026, [$o->id => 1500.0]);   // back to AB + supplemental only
+        $this->assertCount(0, $bulk());
+        $this->assertSame(2, Allotment::where(['office_id' => $o->id, 'month' => 0])->count());
+        $this->assertSame(2, \App\Models\Transaction::where('type', 'allotment')->where('recepient', $o->id)->count());
+        $this->assertEquals(1500, $o->getAppropriation(2026));
+    }
 }

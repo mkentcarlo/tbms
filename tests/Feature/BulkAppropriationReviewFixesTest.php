@@ -54,7 +54,7 @@ class BulkAppropriationReviewFixesTest extends BulkAppropriationTestCase
 
         $res = AppropriationUpload::apply(2026, $parsed['targets'], AppropriationUpload::expectedFrom($parsed));
 
-        $this->assertSame(['changed' => 1, 'new' => 0, 'skipped' => ['Supplies (O)', 'Training (O)']], $res);
+        $this->assertSame(['changed' => 1, 'new' => 0, 'skipped' => ['G > O > Supplies', 'G > O > Training']], $res);
         $this->assertEquals(60000, $edited->getAppropriation(2026));
         $this->assertEquals(7000, $added->getAppropriation(2026));
         $this->assertEquals(2000, $fine->getAppropriation(2026));
@@ -71,7 +71,7 @@ class BulkAppropriationReviewFixesTest extends BulkAppropriationTestCase
             ->post(route('bulk_appropriation.save'), ['token' => 't'])
             ->assertRedirect(route('allotment.index'))
             ->assertSessionHas('message', fn ($m) => str_contains($m, 'Appropriations saved: 0 changed, 0 new.')
-                && str_contains($m, 'Supplies (O)'));
+                && str_contains($m, e('G > O > Supplies')));
     }
 
     public function test_xlsx_detected_as_zip_is_accepted_for_reading()
