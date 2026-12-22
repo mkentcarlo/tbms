@@ -48,6 +48,8 @@ class Kernel extends ConsoleKernel
         // Check for updates every hour
         $schedule->command('update:check')
                  ->hourly()
+                 ->withoutOverlapping(30)
+                 ->runInBackground()
                  ->appendOutputTo(storage_path('logs/update-check.log'));
     }
 

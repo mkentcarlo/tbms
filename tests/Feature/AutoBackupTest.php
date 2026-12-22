@@ -188,4 +188,32 @@ class AutoBackupTest extends BulkAppropriationTestCase
         $this->assertStringNotContainsString('>', $command);
         $this->assertStringContainsString('tbms_new', $command);
     }
+
+    public function test_a_cut_off_dump_is_not_accepted_as_a_backup()
+    {
+        $partial = $this->dir . '/partial.sql';
+        file_put_contents($partial, "-- MySQL dump 10.13\nINSERT INTO `allotments` VALUES (1,");
+        $complete = $this->dir . '/complete.sql';
+        file_put_contents($complete, "-- MySQL dump 10.13\nINSERT INTO t VALUES (1);\n-- Dump completed on 2026-12-22 16:00:05\n");
+
+        $this->assertFalse(MysqlTools::dumpLooksComplete($partial));
+        $this->assertTrue(MysqlTools::dumpLooksComplete($complete));
+        $this->assertFalse(MysqlTools::dumpLooksComplete($this->dir . '/missing.sql'));
+    }
+
+    public function test_unfinished_backup_files_never_count()
+    {
+        file_put_contents($this->dir . '/backup_auto_2026-12-22_16-00-00.sql.part', '-- half');
+        Carbon::setTestNow('2026-12-22 17:00');
+        $this->assertNull(BackupSchedule::latestAutoBackup());
+        $this->assertTrue(BackupSchedule::isDue());
+    }
+
+    public function test_hourly_update_check_cannot_pile_up()
+    {
+        $check = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains((string) $e->command, 'update:check'));
+        $this->assertNotNull($check);
+        $this->assertTrue($check->withoutOverlapping);
+        $this->assertTrue($check->runInBackground);
+    }
 }

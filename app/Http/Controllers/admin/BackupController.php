@@ -59,23 +59,7 @@ class BackupController extends Controller
             $filename = 'backup_' . \Illuminate\Support\Carbon::now()->setTimezone(BackupSchedule::timezone())->format('Y-m-d_H-i-s') . '.sql';
             $filepath = $this->backupPath . '/' . $filename;
 
-            // Try mysqldump first (faster and more reliable)
-            $mysqldumpPath = $this->findMysqldump();
-            
-            if ($mysqldumpPath) {
-                $command = MysqlTools::dumpCommand($mysqldumpPath, compact('host', 'port', 'username', 'password', 'database'), $filepath);
-
-                exec($command . ' 2>&1', $output, $returnVar);
-
-                if ($returnVar !== 0) {
-                    File::delete($filepath);
-                    // Fallback to PHP-based backup
-                    $this->createPhpBackup($filepath);
-                }
-            } else {
-                // Use PHP-based backup
-                $this->createPhpBackup($filepath);
-            }
+            MysqlTools::writeBackup($filepath, compact('host', 'port', 'username', 'password', 'database'), fn ($path) => $this->createPhpBackup($path));
 
             if (File::exists($filepath) && File::size($filepath) > 0) {
                 return redirect()->route('backup.index')->with('success', 'Database backup created successfully: ' . $filename);
@@ -276,13 +260,6 @@ class BackupController extends Controller
         DB::statement('SET FOREIGN_KEY_CHECKS=1');
     }
 
-    /**
-     * Find mysqldump executable
-     */
-    protected function findMysqldump()
-    {
-        return MysqlTools::find('mysqldump', MysqlTools::serverVersion());
-    }
 
     /**
      * Find mysql executable

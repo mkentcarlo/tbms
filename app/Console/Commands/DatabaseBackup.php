@@ -62,25 +62,8 @@ class DatabaseBackup extends Command
             $filename = BackupSchedule::newAutoBackupName();
             $filepath = $this->backupPath . '/' . $filename;
 
-            // Try mysqldump first
-            $mysqldumpPath = $this->findMysqldump();
-
-            if ($mysqldumpPath) {
-                $this->info('Using mysqldump for backup...');
-                
-                $command = MysqlTools::dumpCommand($mysqldumpPath, compact('host', 'port', 'username', 'password', 'database'), $filepath);
-
-                exec($command . ' 2>&1', $output, $returnVar);
-
-                if ($returnVar !== 0) {
-                    File::delete($filepath);
-                    $this->warn('mysqldump failed, falling back to PHP backup...');
-                    $this->createPhpBackup($filepath);
-                }
-            } else {
-                $this->info('Using PHP-based backup...');
-                $this->createPhpBackup($filepath);
-            }
+            $method = MysqlTools::writeBackup($filepath, compact('host', 'port', 'username', 'password', 'database'), fn ($path) => $this->createPhpBackup($path));
+            $this->info("Backup written with {$method}.");
 
             if (File::exists($filepath) && File::size($filepath) > 0) {
                 $size = $this->formatBytes(File::size($filepath));
@@ -187,13 +170,6 @@ class DatabaseBackup extends Command
         File::put($filepath, $sql);
     }
 
-    /**
-     * Find mysqldump executable
-     */
-    protected function findMysqldump()
-    {
-        return MysqlTools::find('mysqldump', MysqlTools::serverVersion());
-    }
 
     /**
      * Format bytes to human readable

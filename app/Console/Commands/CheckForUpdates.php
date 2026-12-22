@@ -57,6 +57,9 @@ class CheckForUpdates extends Command
         ];
 
         try {
+            // Runs hidden from the scheduler: never wait for a password prompt or login window.
+            putenv('GIT_TERMINAL_PROMPT=0');
+            putenv('GCM_INTERACTIVE=never');
             $gitPath = $this->findGit();
             
             if (!$gitPath) {

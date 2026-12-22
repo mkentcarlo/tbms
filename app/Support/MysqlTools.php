@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Finds mysqldump / mysql. Laragon, XAMPP and WAMP keep several MySQL versions side by side,
@@ -72,6 +74,57 @@ class MysqlTools
             escapeshellarg($file),
             escapeshellarg((string) $db['database'])
         );
+    }
+
+    /** mysqldump ends every finished dump with "-- Dump completed"; a cut-off dump does not. */
+    public static function dumpLooksComplete(string $file): bool
+    {
+        if (!is_file($file) || filesize($file) === 0) {
+            return false;
+        }
+        $handle = fopen($file, 'rb');
+        fseek($handle, max(0, filesize($file) - 512));
+        $tail = (string) fread($handle, 512);
+        fclose($handle);
+        return str_contains($tail, '-- Dump completed');
+    }
+
+    /**
+     * Write a database backup to $file. It is written as "$file.part" and only renamed when finished,
+     * so a backup cut off by a power loss or crash never looks like a good one.
+     * Uses mysqldump when available, otherwise (or when it fails) $phpBackup($path).
+     *
+     * @param  array{host: string, port: int|string, username: string, password: ?string, database: string}  $db
+     * @return string 'mysqldump' or 'php'
+     * @throws \Throwable when no usable backup could be written
+     */
+    public static function writeBackup(string $file, array $db, callable $phpBackup): string
+    {
+        $part = $file . '.part';
+        File::delete($part);
+
+        $mysqldump = self::find('mysqldump', self::serverVersion());
+        if ($mysqldump) {
+            exec(self::dumpCommand($mysqldump, $db, $part) . ' 2>&1', $output, $code);
+            if ($code === 0 && self::dumpLooksComplete($part)) {
+                File::move($part, $file);
+                return 'mysqldump';
+            }
+            Log::warning("mysqldump failed (exit $code), using the PHP backup instead: " . implode(' | ', array_slice($output, 0, 5)));
+            File::delete($part);
+        }
+
+        try {
+            $phpBackup($part);
+            if (!is_file($part) || filesize($part) === 0) {
+                throw new \RuntimeException('The backup file is empty.');
+            }
+        } catch (\Throwable $e) {
+            File::delete($part);
+            throw $e;
+        }
+        File::move($part, $file);
+        return 'php';
     }
 
     /** The running MySQL server's version, e.g. "8.4.3", or null when it can't be read. */

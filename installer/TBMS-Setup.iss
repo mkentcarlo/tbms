@@ -87,4 +87,5 @@ Filename: "{app}\install.bat"; Description: "Run first-time setup (create .env, 
 Filename: "{app}\install-autostart.bat"; Description: "Add TBMS to Windows startup"; Flags: postinstall nowait skipifsilent runascurrentuser; Tasks: startup
 
 [UninstallRun]
+Filename: "{sys}\schtasks.exe"; Parameters: "/delete /tn TBMS-Scheduler /f"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveBackupTask"
 Filename: "{app}\uninstall-autostart.bat"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveAutostart"
