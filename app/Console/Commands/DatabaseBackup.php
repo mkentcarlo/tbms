@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Support\BackupSchedule;
+use App\Support\MysqlTools;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -33,7 +35,7 @@ class DatabaseBackup extends Command
     public function __construct()
     {
         parent::__construct();
-        $this->backupPath = storage_path('app/backups');
+        $this->backupPath = BackupSchedule::path();
     }
 
     /**
@@ -57,7 +59,7 @@ class DatabaseBackup extends Command
             $host = config('database.connections.mysql.host');
             $port = config('database.connections.mysql.port', 3306);
 
-            $filename = 'backup_auto_' . date('Y-m-d_H-i-s') . '.sql';
+            $filename = BackupSchedule::newAutoBackupName();
             $filepath = $this->backupPath . '/' . $filename;
 
             // Try mysqldump first
@@ -66,20 +68,12 @@ class DatabaseBackup extends Command
             if ($mysqldumpPath) {
                 $this->info('Using mysqldump for backup...');
                 
-                $command = sprintf(
-                    '"%s" --host=%s --port=%s --user=%s --password=%s %s > "%s"',
-                    $mysqldumpPath,
-                    escapeshellarg($host),
-                    escapeshellarg($port),
-                    escapeshellarg($username),
-                    escapeshellarg($password),
-                    escapeshellarg($database),
-                    $filepath
-                );
+                $command = MysqlTools::dumpCommand($mysqldumpPath, compact('host', 'port', 'username', 'password', 'database'), $filepath);
 
                 exec($command . ' 2>&1', $output, $returnVar);
 
                 if ($returnVar !== 0) {
+                    File::delete($filepath);
                     $this->warn('mysqldump failed, falling back to PHP backup...');
                     $this->createPhpBackup($filepath);
                 }
@@ -98,12 +92,17 @@ class DatabaseBackup extends Command
 
                 return Command::SUCCESS;
             } else {
+                File::delete($filepath);
                 $this->error('Failed to create backup.');
                 Log::error('Scheduled backup failed: Empty or missing backup file');
                 return Command::FAILURE;
             }
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            // A half-written file would look like a good backup and stop the catch-up retries.
+            if (isset($filepath)) {
+                File::delete($filepath);
+            }
             $this->error('Backup failed: ' . $e->getMessage());
             Log::error('Scheduled backup failed: ' . $e->getMessage());
             return Command::FAILURE;
@@ -193,22 +192,7 @@ class DatabaseBackup extends Command
      */
     protected function findMysqldump()
     {
-        $paths = [
-            'C:\\laragon\\bin\\mysql\\mysql-8.0.30-winx64\\bin\\mysqldump.exe',
-            'C:\\xampp\\mysql\\bin\\mysqldump.exe',
-            'C:\\wamp64\\bin\\mysql\\mysql8.0.31\\bin\\mysqldump.exe',
-            '/usr/bin/mysqldump',
-            '/usr/local/bin/mysqldump',
-            'mysqldump',
-        ];
-
-        foreach ($paths as $path) {
-            if (File::exists($path) || (stripos(PHP_OS, 'WIN') === false && shell_exec("which {$path}"))) {
-                return $path;
-            }
-        }
-
-        return null;
+        return MysqlTools::find('mysqldump', MysqlTools::serverVersion());
     }
 
     /**

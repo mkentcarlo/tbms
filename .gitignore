@@ -32,3 +32,7 @@ composer.phar
 
 # Old Electron desktop app (removed) - ignore leftovers on existing machines
 /desktop/electron/
+
+# Created on each PC by setup-backup-scheduler.bat
+/run-scheduler.bat
+/run-scheduler.vbs

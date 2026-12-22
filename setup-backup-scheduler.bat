@@ -1,83 +1,82 @@
 @echo off
+setlocal EnableDelayedExpansion
+title TBMS - Automatic Backup Setup
+cd /d "%~dp0"
+set "TBMS_DIR=%~dp0"
+set "TASK=TBMS-Scheduler"
+
 echo ========================================
-echo TBMS - Database Backup Scheduler Setup
+echo   TBMS - Automatic Backup Setup
 echo ========================================
 echo.
 
-:: Get the directory of this batch file
-set "SCRIPT_DIR=%~dp0"
-
-:: Find PHP path
-set "PHP_PATH="
-if exist "C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe" (
-    set "PHP_PATH=C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe"
-) else if exist "C:\laragon\bin\php\php-8.1.10-Win32-vs16-x64\php.exe" (
-    set "PHP_PATH=C:\laragon\bin\php\php-8.1.10-Win32-vs16-x64\php.exe"
-) else if exist "C:\xampp\php\php.exe" (
-    set "PHP_PATH=C:\xampp\php\php.exe"
-) else (
-    echo ERROR: PHP not found. Please edit this file and set PHP_PATH manually.
+:: Find PHP 8.2 or newer: Laragon (newest version), then XAMPP, then PATH
+set "PHP_EXE="
+for /d %%D in ("C:\laragon\bin\php\php-8.*") do call :checkphp "%%D\php.exe"
+if not defined PHP_EXE if exist "C:\xampp\php\php.exe" set "PHP_EXE=C:\xampp\php\php.exe"
+if not defined PHP_EXE for /f "delims=" %%P in ('where php 2^>nul') do if not defined PHP_EXE set "PHP_EXE=%%P"
+if not defined PHP_EXE (
+    echo ERROR: PHP 8.2 or newer was not found. Install Laragon, or add PHP to PATH.
     pause
     exit /b 1
 )
 
-echo PHP Path: %PHP_PATH%
-echo Project Path: %SCRIPT_DIR%
+echo TBMS folder: %TBMS_DIR%
+echo PHP:         %PHP_EXE%
 echo.
-
-:: Create a helper batch file for the scheduled task
-echo Creating task helper script...
-(
-echo @echo off
-echo cd /d "%SCRIPT_DIR%"
-echo "%PHP_PATH%" artisan schedule:run ^>^> "%SCRIPT_DIR%storage\logs\scheduler.log" 2^>^&1
-) > "%SCRIPT_DIR%run-scheduler.bat"
-
+echo   1. Turn ON automatic backups (create the Windows task)
+echo   2. Turn OFF automatic backups (remove the Windows task)
+echo   3. Make a backup now
+echo   4. Show whether the Windows task exists
+echo   5. Exit
 echo.
-echo ========================================
-echo Choose an option:
-echo ========================================
-echo 1. Create Windows Task (runs every minute to check schedule)
-echo 2. Remove Windows Task
-echo 3. Run backup manually now
-echo 4. Exit
-echo.
-set /p choice="Enter choice (1-4): "
+set /p choice="Choose 1-5: "
 
-if "%choice%"=="1" (
+if "%choice%"=="1" goto install
+if "%choice%"=="2" goto remove
+if "%choice%"=="3" goto backup
+if "%choice%"=="4" goto status
+exit /b 0
+
+:install
+:: run-scheduler.bat runs Laravel's scheduler and logs; run-scheduler.vbs starts it without a window.
+> "%TBMS_DIR%run-scheduler.bat" echo @echo off
+>> "%TBMS_DIR%run-scheduler.bat" echo cd /d "%TBMS_DIR%"
+>> "%TBMS_DIR%run-scheduler.bat" echo "%PHP_EXE%" artisan schedule:run ^>^> "%TBMS_DIR%storage\logs\scheduler.log" 2^>^&1
+> "%TBMS_DIR%run-scheduler.vbs" echo Set shell = CreateObject("WScript.Shell")
+>> "%TBMS_DIR%run-scheduler.vbs" echo shell.Run """%TBMS_DIR%run-scheduler.bat""", 0, False
+
+schtasks /create /tn "%TASK%" /tr "wscript.exe \"%TBMS_DIR%run-scheduler.vbs\"" /sc minute /mo 1 /f
+if errorlevel 1 (
     echo.
-    echo Creating Windows Scheduled Task...
-    schtasks /create /tn "TBMS-Scheduler" /tr "\"%SCRIPT_DIR%run-scheduler.bat\"" /sc minute /mo 1 /f
-    if %errorlevel%==0 (
-        echo.
-        echo SUCCESS! Task created successfully.
-        echo The scheduler will run every minute and execute backup at 4:00 PM daily.
-    ) else (
-        echo.
-        echo ERROR: Failed to create task. Try running this script as Administrator.
-    )
-) else if "%choice%"=="2" (
-    echo.
-    echo Removing Windows Scheduled Task...
-    schtasks /delete /tn "TBMS-Scheduler" /f
-    if %errorlevel%==0 (
-        echo Task removed successfully.
-    ) else (
-        echo Task not found or could not be removed.
-    )
-) else if "%choice%"=="3" (
-    echo.
-    echo Running backup now...
-    cd /d "%SCRIPT_DIR%"
-    "%PHP_PATH%" artisan backup:database
-    echo.
-    echo Backup complete!
-) else if "%choice%"=="4" (
-    echo Goodbye!
-    exit /b 0
-) else (
-    echo Invalid choice.
+    echo ERROR: Could not create the task. Right-click this file and choose "Run as administrator".
+    pause
+    exit /b 1
 )
-
 echo.
+echo Done. Automatic backups are ON.
+echo Open TBMS ^> Backups in a minute: it should say "Running".
 pause
+exit /b 0
+
+:remove
+schtasks /delete /tn "%TASK%" /f
+if errorlevel 1 (echo The task was not found.) else (echo Automatic backups are OFF.)
+pause
+exit /b 0
+
+:backup
+"%PHP_EXE%" artisan backup:database
+pause
+exit /b 0
+
+:status
+schtasks /query /tn "%TASK%" /fo list
+if errorlevel 1 echo The task does not exist. Choose 1 to create it.
+pause
+exit /b 0
+
+:checkphp
+if not exist "%~1" exit /b 0
+"%~1" -r "exit(version_compare(PHP_VERSION, '8.2', '>=') ? 0 : 1);" >nul 2>&1 && set "PHP_EXE=%~1"
+exit /b 0

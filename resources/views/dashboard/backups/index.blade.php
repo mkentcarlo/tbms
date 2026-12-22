@@ -26,6 +26,8 @@
 @endsection
 
 @section('content')
+    @include('dashboard.backups._automatic')
+
     <!-- Info Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div class="bg-white rounded-xl border border-gray-200 p-4">

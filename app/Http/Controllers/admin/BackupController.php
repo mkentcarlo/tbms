@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\admin;
 
+use App\Support\BackupSchedule;
+use App\Support\MysqlTools;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,7 @@ class BackupController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
-        $this->backupPath = storage_path('app/backups');
+        $this->backupPath = BackupSchedule::path();
         
         // Create backups directory if it doesn't exist
         if (!File::exists($this->backupPath)) {
@@ -29,7 +31,17 @@ class BackupController extends Controller
     public function index()
     {
         $backups = $this->getBackupFiles();
-        return view('dashboard.backups.index', compact('backups'));
+        $auto = [
+            'running' => BackupSchedule::schedulerRunning(),
+            'last_heartbeat' => BackupSchedule::lastHeartbeat(),
+            'latest' => BackupSchedule::latestAutoBackup(),
+            'next' => BackupSchedule::nextRun(),
+            'stale_days' => BackupSchedule::staleDays(),
+            'keep_days' => BackupSchedule::KEEP_DAYS,
+            'time' => \Illuminate\Support\Carbon::createFromTimeString(BackupSchedule::TIME)->format('g:i A'),
+            'folder' => base_path(),
+        ];
+        return view('dashboard.backups.index', compact('backups', 'auto'));
     }
 
     /**
@@ -44,27 +56,19 @@ class BackupController extends Controller
             $host = config('database.connections.mysql.host');
             $port = config('database.connections.mysql.port', 3306);
 
-            $filename = 'backup_' . date('Y-m-d_H-i-s') . '.sql';
+            $filename = 'backup_' . \Illuminate\Support\Carbon::now()->setTimezone(BackupSchedule::timezone())->format('Y-m-d_H-i-s') . '.sql';
             $filepath = $this->backupPath . '/' . $filename;
 
             // Try mysqldump first (faster and more reliable)
             $mysqldumpPath = $this->findMysqldump();
             
             if ($mysqldumpPath) {
-                $command = sprintf(
-                    '"%s" --host=%s --port=%s --user=%s --password=%s %s > "%s"',
-                    $mysqldumpPath,
-                    escapeshellarg($host),
-                    escapeshellarg($port),
-                    escapeshellarg($username),
-                    escapeshellarg($password),
-                    escapeshellarg($database),
-                    $filepath
-                );
+                $command = MysqlTools::dumpCommand($mysqldumpPath, compact('host', 'port', 'username', 'password', 'database'), $filepath);
 
                 exec($command . ' 2>&1', $output, $returnVar);
 
                 if ($returnVar !== 0) {
+                    File::delete($filepath);
                     // Fallback to PHP-based backup
                     $this->createPhpBackup($filepath);
                 }
@@ -76,10 +80,14 @@ class BackupController extends Controller
             if (File::exists($filepath) && File::size($filepath) > 0) {
                 return redirect()->route('backup.index')->with('success', 'Database backup created successfully: ' . $filename);
             } else {
+                File::delete($filepath);
                 return redirect()->route('backup.index')->with('error', 'Failed to create backup. Please check server configuration.');
             }
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            if (isset($filepath)) {
+                File::delete($filepath);
+            }
             return redirect()->route('backup.index')->with('error', 'Backup failed: ' . $e->getMessage());
         }
     }
@@ -178,7 +186,7 @@ class BackupController extends Controller
                     'filename' => $file->getFilename(),
                     'size' => $this->formatBytes($file->getSize()),
                     'size_raw' => $file->getSize(),
-                    'date' => date('M d, Y H:i:s', $file->getMTime()),
+                    'date' => \Illuminate\Support\Carbon::createFromTimestamp($file->getMTime())->setTimezone(BackupSchedule::timezone())->format('M d, Y g:i:s A'),
                     'timestamp' => $file->getMTime(),
                 ];
             }
@@ -273,22 +281,7 @@ class BackupController extends Controller
      */
     protected function findMysqldump()
     {
-        $paths = [
-            'C:\\laragon\\bin\\mysql\\mysql-8.0.30-winx64\\bin\\mysqldump.exe',
-            'C:\\xampp\\mysql\\bin\\mysqldump.exe',
-            'C:\\wamp64\\bin\\mysql\\mysql8.0.31\\bin\\mysqldump.exe',
-            '/usr/bin/mysqldump',
-            '/usr/local/bin/mysqldump',
-            'mysqldump', // System PATH
-        ];
-
-        foreach ($paths as $path) {
-            if (File::exists($path) || (stripos(PHP_OS, 'WIN') === false && shell_exec("which {$path}"))) {
-                return $path;
-            }
-        }
-
-        return null;
+        return MysqlTools::find('mysqldump', MysqlTools::serverVersion());
     }
 
     /**
@@ -296,22 +289,7 @@ class BackupController extends Controller
      */
     protected function findMysql()
     {
-        $paths = [
-            'C:\\laragon\\bin\\mysql\\mysql-8.0.30-winx64\\bin\\mysql.exe',
-            'C:\\xampp\\mysql\\bin\\mysql.exe',
-            'C:\\wamp64\\bin\\mysql\\mysql8.0.31\\bin\\mysql.exe',
-            '/usr/bin/mysql',
-            '/usr/local/bin/mysql',
-            'mysql', // System PATH
-        ];
-
-        foreach ($paths as $path) {
-            if (File::exists($path) || (stripos(PHP_OS, 'WIN') === false && shell_exec("which {$path}"))) {
-                return $path;
-            }
-        }
-
-        return null;
+        return MysqlTools::find('mysql', MysqlTools::serverVersion());
     }
 
     /**
