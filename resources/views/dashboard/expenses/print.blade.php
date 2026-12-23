@@ -39,7 +39,7 @@
                 width: 200px;
             }
             table.office {
-                width: 300px;
+                width: 500px;
             }
             table.main {
                 width: 500px;
