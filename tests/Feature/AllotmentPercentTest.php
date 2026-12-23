@@ -31,12 +31,4 @@ class AllotmentPercentTest extends BulkAppropriationTestCase
             ->assertSee('data-percent="25"', false)
             ->assertSee('data-percent="100"', false);
     }
-
-    public function test_create_page_has_percent_buttons()
-    {
-        $this->actingAsAdmin()->get(route('allotment.create'))
-            ->assertOk()
-            ->assertSee('id="percent-buttons"', false)
-            ->assertSee('data-percent="50"', false);
-    }
 }

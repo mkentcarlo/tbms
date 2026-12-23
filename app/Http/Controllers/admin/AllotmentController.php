@@ -8,7 +8,7 @@ use App\Models\Allotment;
 use App\Models\Office;
 use App\Models\OfficeCategory;
 use App\Models\Transaction;
-use App\Models\Expense;
+use App\Services\OfficeAllotments;
 
 
 class AllotmentController extends Controller
@@ -71,50 +71,42 @@ class AllotmentController extends Controller
      */
     public function create()
     {
-        $offices = Office::all();
         $categories = OfficeCategory::where('parent_id', 0)->get();
-        
-        return view('dashboard.allotments.create',['offices' => $offices, 'categories' => $categories]);
+        // Only filled when the form comes back with an error.
+        $offices = old('office_group_id') ? OfficeCategory::where('parent_id', old('office_group_id'))->get() : collect();
+
+        return view('dashboard.allotments.create', ['offices' => $offices, 'categories' => $categories]);
     }
 
-     /**
-     * Show the store allotment.
-     *
-     * @return \Illuminate\Contracts\Support\Renderable
-     */
+    /** The expense classes of one office with their balances, for the rows on the Add page. */
+    public function officeRows(Request $request)
+    {
+        $input = $request->validate([
+            'category_id' => 'required|integer',
+            'year' => 'required|integer',
+            'month' => 'nullable|integer|between:0,12',
+        ]);
+        return response()->json(OfficeAllotments::rows((int) $input['category_id'], (int) $input['year'], (int) ($input['month'] ?? 0)));
+    }
+
+    /** Save an allotment (or appropriation, when the month is blank) for every amount filled in. */
     public function store(Request $request)
     {
-        $validatedData = $request->validate([
-            'year'       => 'required',
-            'office_id'       => 'required',
-            'amount'       => 'required',
+        $input = $request->validate([
+            'year' => 'required|integer|between:2000,2100',
+            'month' => 'nullable|integer|between:0,12',
+            'office_category_id' => 'required|integer|min:1',
+            'amounts' => 'required|array',
+            'remarks' => 'nullable|string|max:255',
+        ], [
+            'office_category_id.*' => 'Select an office.',
+            'amounts.required' => 'Enter an amount for at least one expense class.',
         ]);
+        $month = (int) ($input['month'] ?? 0);
+        $count = OfficeAllotments::save((int) $input['office_category_id'], (int) $input['year'], $month, $input['amounts'], $input['remarks'] ?? null);
 
-        $allotment = new Allotment();
-        $allotment->year = $request->input('year');
-        $allotment->month = $request->input('month');
-        $allotment->office_id = $request->input('office_id');
-        $allotment->amount = $request->input('amount');
-        $allotment->remarks = $request->input('remarks');
-        $allotment->save();
-
-        $transaction = new Transaction();
-        $transaction->reference_id = $allotment->id;
-        $transaction->type = 'allotment';
-        $transaction->recepient = $allotment->office_id;
-        $transaction->amount = $allotment->amount;
-        $transaction->ending_balance = ( $allotment->monthly_allocation($allotment->office_id, $allotment->month, $allotment->year) - Expense::get_total_expenses($allotment->office_id, null, $allotment->year));
-        $transaction->remarks = $allotment->remarks;
-        $transaction->transaction_date = $allotment->created_at;
-        $transaction->allotment_total_quarter = 0;
-        $transaction->expense_total = 0;
-        $transaction->allotment_available = 0;
-        $transaction->save();
-
-        // Recalculate all ending balances for this office since allotment changed
-        Transaction::recalculateEndingBalances($allotment->office_id, $allotment->year);
-
-        $request->session()->flash('message', 'Successfully created allotment.');
+        $what = $month ? 'allotment' : 'appropriation';
+        $request->session()->flash('message', "Successfully created {$count} " . ($count === 1 ? $what : $what . 's') . '.');
         return redirect()->route('allotment.index');
     }
 

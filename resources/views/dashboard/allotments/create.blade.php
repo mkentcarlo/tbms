@@ -1,18 +1,18 @@
 @extends('layouts.modern')
 
-@section('title', 'Create Allotment / Appropriation')
+@section('title', 'Add Allotments / Appropriations')
 
 @section('breadcrumbs')
     <li><a href="{{ route('dashboard.index') }}">Home</a></li>
     <li><a href="{{ route('allotment.index') }}">Allotments & Appropriations</a></li>
-    <li class="text-gray-500">Create</li>
+    <li class="text-gray-500">Add</li>
 @endsection
 
 @section('page-header')
     <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-3xl font-bold text-gray-900">Create Allotment / Appropriation</h1>
-            <p class="mt-1 text-sm text-gray-500">Add a new allotment or appropriation</p>
+            <h1 class="text-3xl font-bold text-gray-900">Add Allotments / Appropriations</h1>
+            <p class="mt-1 text-sm text-gray-500">Select an office, then fill in the amount of each expense class</p>
         </div>
         <a href="{{ route('allotment.index') }}" class="btn-outline">
             <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -25,180 +25,268 @@
 
 @section('content')
     <div class="card">
-        <form id="frmCreateAllotment" action="{{ route('allotment.store') }}" method="post" class="space-y-6">
+        <form id="frmCreateAllotment" action="{{ route('allotment.store') }}" method="post">
             @csrf
 
-            <div class="card-body space-y-4">
-                <div class="rounded-lg bg-blue-50 p-4 border border-blue-200">
-                    <p class="text-sm text-blue-800">
-                        <i class="fas fa-info-circle mr-2"></i>
-                        <strong>Note:</strong> Leave the month blank if you want to add it as appropriation.
-                    </p>
+            <div class="card-body space-y-6">
+                @if($errors->any())
+                    <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+                        <p class="font-semibold">Nothing was saved. Please fix the following:</p>
+                        <ul class="mt-1 list-disc pl-5">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                        <label for="year" class="form-label">Year <span class="text-red-500">*</span></label>
+                        <select name="year" id="year" class="form-input" required>
+                            @for($i = 2021; $i <= date('Y'); $i++)
+                                <option value="{{ $i }}" {{ $i == old('year', date('Y')) ? 'selected' : '' }}>{{ $i }}</option>
+                            @endfor
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="month" class="form-label">Month</label>
+                        <select name="month" id="month" class="form-input">
+                            <option value="0">-----------</option>
+                            @foreach(range(1, 12) as $m)
+                                <option value="{{ $m }}" {{ $m == old('month', date('n')) ? 'selected' : '' }}>{{ date('F', mktime(0, 0, 0, $m, 1)) }}</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">Leave blank to add an appropriation for the whole year</p>
+                    </div>
+
+                    <div>
+                        <label for="office_group_id" class="form-label">Office Group <span class="text-red-500">*</span></label>
+                        <select name="office_group_id" id="office_group_id" class="form-input js-searchable" required>
+                            <option value="">Select Office Group</option>
+                            @foreach($categories as $category)
+                                <option value="{{ $category->id }}" {{ $category->id == old('office_group_id') ? 'selected' : '' }}>{{ $category->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="office_category_id" class="form-label">Office <span class="text-red-500">*</span></label>
+                        <select name="office_category_id" id="office_category_id" class="form-input js-searchable" required>
+                            <option value="">Select Office</option>
+                            @foreach($offices as $office)
+                                <option value="{{ $office->id }}" {{ $office->id == old('office_category_id') ? 'selected' : '' }}>{{ $office->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
 
                 <div>
-                    <label for="year" class="form-label">Year <span class="text-red-500">*</span></label>
-                    <select name="year" id="year" class="form-input" required>
-                        <option value="">Select Year</option>
-                        @for($i = 2021; $i <= date('Y'); $i++)
-                            <option value="{{ $i }}" {{ $i == date('Y') ? 'selected' : '' }}>{{ $i }}</option>
-                        @endfor
-                    </select>
-                    <p class="mt-1 text-xs text-gray-500">Please select year</p>
+                    <div class="mb-3 flex flex-wrap items-center gap-2">
+                        <div id="fill-all" class="flex flex-wrap items-center gap-2">
+                            <span class="text-sm font-medium text-gray-700">Fill all:</span>
+                            @foreach([25, 50, 75, 100] as $percent)
+                                <button type="button" data-percent="{{ $percent }}" class="rounded-md border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100">{{ $percent }}%</button>
+                            @endforeach
+                            <span class="text-xs text-gray-500">of each class's appropriation</span>
+                        </div>
+                        <button type="button" id="clear-all" class="rounded-md border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Clear</button>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-lg border border-gray-200">
+                        <table class="min-w-full divide-y divide-gray-200 text-sm">
+                            <thead class="bg-gray-50 text-gray-700">
+                                <tr>
+                                    <th class="px-3 py-3 text-left font-semibold">Expense Class</th>
+                                    <th class="px-3 py-3 text-right font-semibold">Appropriation</th>
+                                    <th class="px-3 py-3 text-right font-semibold">Balance Left</th>
+                                    <th class="percent-col px-3 py-3 text-left font-semibold">%</th>
+                                    <th class="px-3 py-3 text-right font-semibold">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="office-rows" class="divide-y divide-gray-200 bg-white" data-url="{{ route('allotment.office_rows') }}"></tbody>
+                            <tfoot class="bg-gray-50 font-semibold text-gray-900">
+                                <tr>
+                                    <td class="px-3 py-3">Total</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td class="percent-col"></td>
+                                    <td id="rows-total" class="px-3 py-3 text-right">0.00</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <p class="mt-2 text-xs text-gray-500">Rows left blank are not saved.</p>
+                    <p id="rows-problem" class="mt-2 hidden text-sm font-medium text-red-600" role="alert"></p>
                 </div>
 
                 <div>
-                    <label for="month" class="form-label">Month</label>
-                    <select name="month" id="month" class="form-input">
-                        <option value="0">-----------</option>
-                        @foreach(range(1, 12) as $m)
-                            <option value="{{ $m }}" {{ $m == date('m') ? 'selected' : '' }}>
-                                {{ date('F', mktime(0, 0, 0, $m, 1)) }}
-                            </option>
-                        @endforeach
-                    </select>
-                    <p class="mt-1 text-xs text-gray-500">Please select month (leave blank for appropriation)</p>
+                    <label for="remarks" class="form-label">Remarks</label>
+                    <textarea class="form-input" id="remarks" name="remarks" rows="3" maxlength="255" placeholder="Enter remarks...">{{ old('remarks') }}</textarea>
+                    <p class="mt-1 text-xs text-gray-500">Optional. Saved with every row you fill in.</p>
                 </div>
-
-                <div>
-                    <label for="office_category_id" class="form-label">Office Group <span class="text-red-500">*</span></label>
-                    <select name="office_category_id" id="category" class="form-input js-searchable" required>
-                        <option value="">Select Office Group</option>
-                        @foreach($categories as $category)
-                            <option value="{{ $category->id }}">{{ $category->name }}</option>
-                        @endforeach
-                    </select>
-                    <p class="mt-1 text-xs text-gray-500">Please select office group</p>
-                </div>
-
-                <div>
-                    <label for="object_of_expenditures" class="form-label">Object of Expenditures <span class="text-red-500">*</span></label>
-                    <select name="object_of_expenditures" id="object_of_expenditures" class="form-input js-searchable" required>
-                        <option value="">Select Object of Expenditures</option>
-                    </select>
-                    <p class="mt-1 text-xs text-gray-500">Please select object of expenditures</p>
-                </div>
-
-                <div>
-                    <label for="office_id" class="form-label">Expense Class <span class="text-red-500">*</span></label>
-                    <select name="office_id" id="office_id" class="form-input js-searchable" required>
-                        <option value="">Select Expense Class</option>
-                    </select>
-                    <p class="mt-1 text-xs text-gray-500">Please select expense class</p>
-                </div>
-
-                <x-input-group label="Amount" for="amount" required>
-                    <input 
-                        type="text" 
-                        class="form-input" 
-                        id="amount" 
-                        name="amount" 
-                        placeholder="Enter amount..." 
-                        required
-                        value="{{ old('amount') }}"
-                    />
-                    <x-slot name="help">Please enter amount</x-slot>
-                                    @include('dashboard.allotments._percent_buttons')
-                </x-input-group>
-
-                <div>
-                    <input type="hidden" id="initial_approriation_balance" />
-                    <label for="appropriation_balance" class="form-label">Appropriation Balance</label>
-                    <input 
-                        type="text" 
-                        class="form-input bg-gray-50" 
-                        id="appropriation_balance" 
-                        readonly
-                    />
-                    <p class="mt-1 text-xs text-gray-500">This will be calculated automatically</p>
-                </div>
-
-                <x-input-group label="Remarks" for="remarks">
-                    <textarea 
-                        class="form-input" 
-                        id="remarks" 
-                        name="remarks" 
-                        rows="4" 
-                        placeholder="Enter remarks..."
-                    >{{ old('remarks') }}</textarea>
-                    <x-slot name="help">Optional remarks for this allotment</x-slot>
-                </x-input-group>
             </div>
 
             <div class="card-footer flex justify-end gap-3">
                 <a href="{{ route('allotment.index') }}" class="btn-outline">Cancel</a>
-                <button type="submit" class="btn-primary">Save Allotment</button>
+                <button type="submit" id="save-rows" class="btn-primary">Save</button>
             </div>
         </form>
     </div>
 @endsection
 
 @section('scripts')
-    <script>
-        var url = "{{ url('offices/expense_classes/load_ooes/') }}/";
-        var url_expense_classes = "{{ url('offices/load_expense_classes/') }}/";
-        
-        $(document).ready(function(){
-            $('#category').change(function(){
-                var id = $(this).val();
-                // The old choice belongs to the previous category
-                $("#office_id").html('<option value="">Select Expense Class</option>');
-                if (id) {
-                    $.ajax({
-                        url: url + id,
-                        method: "GET",
-                        success: function(data){
-                            $("select[name=object_of_expenditures]").html('<option value="">Select Object of Expenditures</option>' + data);
-                        }
-                    });
-                } else {
-                    $("select[name=object_of_expenditures]").html('<option value="">Select Object of Expenditures</option>');
+<script>
+    $(function () {
+        var officesUrl = @json(url('offices/expense_classes/load_ooes')) + '/';
+        var $rows = $('#office-rows'), $problem = $('#rows-problem'), $save = $('#save-rows');
+        var typed = @json((object) old('amounts', []));  // amounts by expense class id, kept when the rows reload
+        var percents = {};
+        var officeRequest = 0, rowsRequest = 0;
+
+        function money(n) {
+            return Number(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+        // Blank is null, text that is not a number is NaN.
+        function number(text) {
+            text = String(text == null ? '' : text).replace(/[, ]/g, '');
+            if (text === '') return null;
+            return /^-?(\d+(\.\d*)?|\.\d+)$/.test(text) ? parseFloat(text) : NaN;
+        }
+        function isMonth() {
+            return $('#month').val() !== '0';
+        }
+        function showMessage(text) {
+            $rows.empty().append($('<tr>').append($('<td colspan="5" class="px-3 py-8 text-center text-gray-500">').text(text)));
+            refresh();
+        }
+
+        function refresh() {
+            var total = 0, over = 0, bad = 0;
+            $rows.find('tr[data-id]').each(function () {
+                var $row = $(this), amount = number($row.find('.row-amount').val());
+                var isBad = amount !== null && isNaN(amount);
+                var isOver = !isBad && isMonth() && amount > 0 && amount - $row.data('balance') > 0.005;
+                $row.toggleClass('bg-red-50', isBad || isOver);
+                $row.find('.row-amount').toggleClass('border-red-500 text-red-700', isBad || isOver);
+                $row.find('.row-error').toggleClass('hidden', !(isBad || isOver))
+                    .text(isBad ? 'Enter a number' : 'More than the balance left');
+                bad += isBad; over += isOver;
+                total += isBad ? 0 : (amount || 0);
+            });
+            $('#rows-total').text(money(total));
+            $('.percent-col, #fill-all').toggleClass('hidden', !isMonth());
+            if (!over && !bad) $problem.addClass('hidden');
+            return {over: over, bad: bad};
+        }
+
+        function setPercent($row, percent) {
+            var appropriation = $row.data('appropriation'), id = $row.data('id');
+            if (!(appropriation > 0)) return;
+            $row.find('.row-percent').val(percent);
+            percents[id] = percent;
+            typed[id] = percent === '' ? '' : money(Math.round(appropriation * percent) / 100);
+            $row.find('.row-amount').val(typed[id]);
+        }
+
+        function render(classes) {
+            if (!classes.length) return showMessage('This office has no expense classes yet.');
+            var monthName = $('#month option:selected').text().trim();
+            $rows.empty();
+            classes.forEach(function (c) {
+                var hasAppropriation = c.appropriation > 0;
+                var $name = $('<td class="px-3 py-2 text-gray-900">').append($('<div>').text(c.name));
+                if (isMonth() && c.this_month !== 0) {
+                    $name.append($('<div class="text-xs text-amber-700">').text('Already has ' + money(c.this_month) + ' for ' + monthName));
+                }
+                var $percent = $('<select class="row-percent form-input w-20">').attr('aria-label', 'Percentage for ' + c.name)
+                    .prop('disabled', !hasAppropriation).append('<option value=""></option>');
+                [25, 50, 75, 100].forEach(function (p) { $percent.append($('<option>').val(p).text(p + '%')); });
+                var $amount = $('<input type="text" inputmode="decimal" autocomplete="off" class="row-amount form-input w-32 text-right">')
+                    .attr({name: 'amounts[' + c.id + ']', 'aria-label': 'Amount for ' + c.name}).val(typed[c.id] || '');
+
+                var $row = $('<tr>').attr('data-id', c.id).data({appropriation: c.appropriation, balance: c.balance}).append(
+                    $name,
+                    $('<td class="whitespace-nowrap px-3 py-2 text-right text-gray-700">').text(c.appropriation ? money(c.appropriation) : '-'),
+                    $('<td class="whitespace-nowrap px-3 py-2 text-right text-gray-700">').text(c.appropriation || c.balance ? money(c.balance) : '-'),
+                    $('<td class="percent-col px-3 py-2">').append($percent),
+                    $('<td class="px-3 py-2 text-right">').append($amount, '<div class="row-error mt-1 hidden text-xs text-red-600"></div>')
+                ).appendTo($rows);
+
+                // The year may have changed, so work the percentage out again.
+                if (percents[c.id] && isMonth()) {
+                    if (hasAppropriation) setPercent($row, percents[c.id]);
+                    else { delete percents[c.id]; typed[c.id] = ''; $amount.val(''); }
                 }
             });
+            refresh();
+        }
 
-            $('#object_of_expenditures').change(function(){
-                var id = $(this).val();
-                var year = $("#year").val();
+        function loadRows() {
+            var request = ++rowsRequest, office = $('#office_category_id').val();
+            $problem.addClass('hidden');
+            if (!office || office === '0') return showMessage('Select an office to list its expense classes.');
+            showMessage('Loading...');
+            $.getJSON($rows.data('url'), {category_id: office, year: $('#year').val(), month: $('#month').val()})
+                .done(function (classes) { if (request === rowsRequest) render(classes); })
+                .fail(function () { if (request === rowsRequest) showMessage('Could not load the expense classes. Select the office again.'); });
+        }
 
-                if (id && year) {
-                    $.ajax({
-                        url: url_expense_classes + id + "?year=" + year,
-                        method: "GET",
-                        success: function(data){
-                            $("#office_id").html('<option value="">Select Expense Class</option>' + data);
-                        }
-                    });
-                } else {
-                    $("#office_id").html('<option value="">Select Expense Class</option>');
-                }
-            });
-
-            $("#office_id").change(function(){
-                var balance = $(this).find(':selected').attr('data-balance');
-                if (balance) {
-                    $("#initial_approriation_balance").val(balance);
-                    $("#appropriation_balance").val($("#initial_approriation_balance").val());
-                }
-            });
-
-            $('#amount').on('keyup', function(e){
-                var amount = $(this).val();
-                var init_balance = $("#initial_approriation_balance").val();
-                if (init_balance && amount) {
-                    $("#appropriation_balance").val(init_balance - amount);
-                }
-            });
-
-            $("#frmCreateAllotment").submit(function(e){
-                var balance = parseInt($("#appropriation_balance").val());
-                var month = $('#month').val();
-                // Only check balance restriction for allotments (when month is selected), not for appropriations (when month is empty)
-                if(balance < 0 && month != '' && month != '0'){
-                    e.preventDefault();
-                    alert('Insufficient appropriation balance.');
-                }
+        $('#office_group_id').on('change', function () {
+            var request = ++officeRequest, group = $(this).val(), $office = $('#office_category_id');
+            $office.html('<option value="">Select Office</option>').trigger('change');
+            if (!group) return;
+            $.get(officesUrl + group, function (options) {
+                if (request !== officeRequest) return;
+                $office.append($('<select>').html(options).find('option').filter(function () { return this.value !== '0'; })).trigger('change');
             });
         });
-    </script>
-    @stack('percent-scripts')
+        $('#office_category_id').on('change', function () {
+            typed = {}; percents = {};
+            loadRows();
+        });
+        $('#year, #month').on('change', loadRows);
+
+        $rows.on('input', '.row-amount', function () {
+            var $row = $(this).closest('tr'), id = $row.data('id');
+            typed[id] = $(this).val();
+            delete percents[id];
+            $row.find('.row-percent').val('');
+            refresh();
+        });
+        $rows.on('change', '.row-percent', function () {
+            setPercent($(this).closest('tr'), $(this).val());
+            refresh();
+        });
+        $('#fill-all').on('click', 'button[data-percent]', function () {
+            var percent = $(this).data('percent');
+            $rows.find('tr[data-id]').each(function () { setPercent($(this), percent); });
+            refresh();
+        });
+        $('#clear-all').on('click', function () {
+            typed = {}; percents = {};
+            $rows.find('.row-amount, .row-percent').val('');
+            refresh();
+        });
+
+        $('#frmCreateAllotment').on('submit', function (e) {
+            var state = refresh();
+            var filled = $rows.find('.row-amount').filter(function () { return number(this.value); }).length;
+            var text = state.bad ? 'Some amounts are not numbers. Fix the red rows first.'
+                : state.over ? 'Some amounts are more than the balance left. Fix the red rows first.'
+                : !filled ? 'Enter an amount for at least one expense class.' : '';
+            if (text) {
+                e.preventDefault();
+                $problem.text(text).removeClass('hidden');
+                return;
+            }
+            $save.prop('disabled', true).text('Saving...');
+        });
+        // Coming back with the browser's Back button must not leave Save turned off.
+        $(window).on('pageshow', function () { $save.prop('disabled', false).text('Save'); });
+
+        loadRows();
+    });
+</script>
 @endsection

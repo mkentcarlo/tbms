@@ -79,6 +79,7 @@ Route::group([], function () {
         // Allotments
         Route::get('allotments', 'admin\AllotmentController@index')->name('allotment.index');
         Route::get('allotments/create',        'admin\AllotmentController@create')->name('allotment.create');
+        Route::get('allotments/office_rows', 'admin\AllotmentController@officeRows')->name('allotment.office_rows');
         Route::post('allotments/store',        'admin\AllotmentController@store')->name('allotment.store');
         Route::get('allotments/edit/{id}',        'admin\AllotmentController@edit')->name('allotment.edit');
         Route::get('allotments/delete/{id}',        'admin\AllotmentController@delete')->name('allotment.delete');
