@@ -35,10 +35,21 @@ class OfficesController extends Controller
      *
      * @return \Illuminate\Contracts\Support\Renderable
      */
-    public function expense_classes()
+    public function expense_classes(Request $request)
     {
-        $expense_classes = Office::with(['category.parent'])->paginate(15);
-        return view('dashboard.offices.expense_classes', ['expense_classes' => $expense_classes]);
+        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
+        $query = Office::with(['category.parent'])->orderBy('id');
+
+        // Every word must be in the name of the class, its office or its office group.
+        foreach (preg_split('/\s+/', $search, -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $word) . '%';
+            $nameMatches = fn ($q) => $q->whereRaw("name like ? escape '!'", [$like]);
+            $query->where(fn ($q) => $q->where($nameMatches)
+                ->orWhereHas('category', fn ($office) => $office->where(fn ($o) => $o->where($nameMatches)->orWhereHas('parent', $nameMatches))));
+        }
+
+        $expense_classes = $query->paginate(15)->withQueryString();
+        return view('dashboard.offices.expense_classes', ['expense_classes' => $expense_classes, 'search' => $search]);
     }
 
     /**
