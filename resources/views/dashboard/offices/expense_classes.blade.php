@@ -24,14 +24,6 @@
 
 @section('content')
     <div class="card">
-        <form action="{{ route('office.expense_classes') }}" method="get" role="search" class="flex flex-wrap items-center gap-2 border-b border-gray-200 px-4 py-3">
-            <input type="search" name="search" value="{{ $search }}" class="form-input w-full sm:w-80" placeholder="Search class, office or office group..." aria-label="Search expense classes">
-            <button type="submit" class="btn-primary">Search</button>
-            @if($search !== '')
-                <a href="{{ route('office.expense_classes') }}" class="btn-outline">Clear</a>
-                <span class="text-sm text-gray-500">{{ $expense_classes->total() }} found</span>
-            @endif
-        </form>
         <div class="overflow-x-auto">
             @if($expense_classes->total() > 0)
                 <table class="min-w-full divide-y divide-gray-200">
@@ -112,8 +104,6 @@
                         {{ $expense_classes->links('vendor.pagination.tailwind') }}
                     </div>
                 @endif
-            @elseif($search !== '')
-                <p class="px-4 py-12 text-center text-sm text-gray-500">No expense classes match "{{ $search }}".</p>
             @else
                 <div class="text-center py-12 px-4">
                     <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -83,9 +83,10 @@
                 </div>
 
                 <div>
+                    <input type="search" id="search-rows" class="form-input mb-3 w-full sm:w-80" placeholder="Search expense class..." aria-label="Search expense class" autocomplete="off">
                     <div class="mb-3 flex flex-wrap items-center gap-2">
                         <div id="fill-all" class="flex flex-wrap items-center gap-2">
-                            <span class="text-sm font-medium text-gray-700">Fill all:</span>
+                            <span id="fill-label" class="text-sm font-medium text-gray-700">Fill all:</span>
                             @foreach([25, 50, 75, 100] as $percent)
                                 <button type="button" data-percent="{{ $percent }}" class="rounded-md border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100">{{ $percent }}%</button>
                             @endforeach
@@ -117,6 +118,7 @@
                             </tfoot>
                         </table>
                     </div>
+                    <p id="search-note" class="mt-2 hidden text-sm text-amber-700" role="status"></p>
                     <p class="mt-2 text-xs text-gray-500">Rows left blank are not saved.</p>
                     <p id="rows-problem" class="mt-2 hidden text-sm font-medium text-red-600" role="alert"></p>
                 </div>
@@ -178,7 +180,29 @@
             $('#rows-total').text(money(total));
             $('.percent-col, #fill-all').toggleClass('hidden', !isMonth());
             if (!over && !bad) $problem.addClass('hidden');
+            search();
             return {over: over, bad: bad};
+        }
+
+        // Every word typed must be in the class name. Hidden rows keep their amounts and are still saved.
+        function search() {
+            var words = $('#search-rows').val().toLowerCase().split(/\s+/).filter(Boolean), shown = 0, hiddenFilled = 0;
+            var $all = $rows.find('tr[data-id]');
+            $all.each(function () {
+                var name = $(this).data('name'), match = words.every(function (w) { return name.indexOf(w) !== -1; });
+                $(this).toggleClass('hidden', !match);
+                shown += match;
+                if (!match && $(this).find('.row-amount').val().trim() !== '') hiddenFilled++;
+            });
+            var searching = words.length > 0 && $all.length > 0;
+            $('#fill-label').text(searching ? 'Fill rows shown:' : 'Fill all:');
+            $('#clear-all').text(searching ? 'Clear rows shown' : 'Clear');
+            $('#search-note').toggleClass('hidden', !searching).text(
+                (shown ? 'Showing ' + shown + ' of ' + $all.length + ' expense classes.' : 'No expense class matches your search.')
+                + (hiddenFilled ? ' ' + hiddenFilled + ' hidden row' + (hiddenFilled === 1 ? ' has an amount' : 's have amounts') + ' and will be saved too.' : ''));
+        }
+        function shownRows() {
+            return $rows.find('tr[data-id]').not('.hidden');
         }
 
         function setPercent($row, percent) {
@@ -206,7 +230,7 @@
                 var $amount = $('<input type="text" inputmode="decimal" autocomplete="off" class="row-amount form-input w-32 text-right">')
                     .attr({name: 'amounts[' + c.id + ']', 'aria-label': 'Amount for ' + c.name}).val(typed[c.id] || '');
 
-                var $row = $('<tr>').attr('data-id', c.id).data({appropriation: c.appropriation, balance: c.balance}).append(
+                var $row = $('<tr>').attr('data-id', c.id).data({name: c.name.toLowerCase(), appropriation: c.appropriation, balance: c.balance}).append(
                     $name,
                     $('<td class="whitespace-nowrap px-3 py-2 text-right text-gray-700">').text(c.appropriation ? money(c.appropriation) : '-'),
                     $('<td class="whitespace-nowrap px-3 py-2 text-right text-gray-700">').text(c.appropriation || c.balance ? money(c.balance) : '-'),
@@ -244,6 +268,7 @@
         });
         $('#office_category_id').on('change', function () {
             typed = {}; percents = {};
+            $('#search-rows').val('');
             loadRows();
         });
         $('#year, #month').on('change', loadRows);
@@ -261,13 +286,19 @@
         });
         $('#fill-all').on('click', 'button[data-percent]', function () {
             var percent = $(this).data('percent');
-            $rows.find('tr[data-id]').each(function () { setPercent($(this), percent); });
+            shownRows().each(function () { setPercent($(this), percent); });
             refresh();
         });
         $('#clear-all').on('click', function () {
-            typed = {}; percents = {};
-            $rows.find('.row-amount, .row-percent').val('');
+            shownRows().each(function () {
+                var id = $(this).data('id');
+                delete typed[id]; delete percents[id];
+                $(this).find('.row-amount, .row-percent').val('');
+            });
             refresh();
+        });
+        $('#search-rows').on('input', search).on('keydown', function (e) {
+            if (e.key === 'Enter') e.preventDefault();  // Enter would save the form
         });
 
         $('#frmCreateAllotment').on('submit', function (e) {
@@ -278,6 +309,8 @@
                 : !filled ? 'Enter an amount for at least one expense class.' : '';
             if (text) {
                 e.preventDefault();
+                $('#search-rows').val('');  // the red rows may be hidden
+                search();
                 $problem.text(text).removeClass('hidden');
                 return;
             }

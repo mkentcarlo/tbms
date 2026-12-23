@@ -105,6 +105,7 @@ class OfficeAllotmentsTest extends BulkAppropriationTestCase
         $this->actingAsAdmin()->get(route('allotment.create'))->assertOk()
             ->assertSee('id="office-rows"', false)
             ->assertSee('data-percent="50"', false)
+            ->assertSee('id="search-rows"', false)
             ->assertDontSee('name="office_id"', false);
 
         $this->followingRedirects()->save([$this->travel->id => '77777'], ['remarks' => 'Keep me'])
