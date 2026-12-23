@@ -108,7 +108,7 @@
                         <td>{{$expense->office->category->parent->name.' - '.$expense->office->category->name}}</td>
                     </tr>
                     <tr>
-                        <td>PROGRAM:</td>
+                        <td>OBJECT OF EXPENDITURE (BY PROGRAM):</td>
                         <td>{{$expense->program}}</td>
                     </tr>
                 </table>
@@ -195,7 +195,7 @@
                         <td>{{$expense->office->category->parent->name.' - '.$expense->office->category->name}}</td>
                     </tr>
                     <tr>
-                        <td>PROGRAM:</td>
+                        <td>OBJECT OF EXPENDITURE (BY PROGRAM):</td>
                         <td>{{$expense->program}}</td>
                     </tr>
                 </table>
